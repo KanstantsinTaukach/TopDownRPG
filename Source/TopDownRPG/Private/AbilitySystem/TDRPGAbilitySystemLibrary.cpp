@@ -1,8 +1,6 @@
 // Copyright K.Taukach
 
-
 #include "AbilitySystem/TDRPGAbilitySystemLibrary.h"
-
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
 #include "TDRPGAbilityTypes.h"
@@ -15,21 +13,22 @@
 #include "Kismet/GameplayStatics.h"
 #include "Player/TDRPGPlayerState.h"
 
-bool UTDRPGAbilitySystemLibrary::MakeWidgetControllerParams(const UObject* WorldContextObject, FWidgetControllerParams& OutWCParams, ATDRPGHUD*& OutTDRPGHUD)
+bool UTDRPGAbilitySystemLibrary::MakeWidgetControllerParams(
+    const UObject* WorldContextObject, FWidgetControllerParams& OutWCParams, ATDRPGHUD*& OutTDRPGHUD)
 {
-    if(APlayerController* PC = UGameplayStatics::GetPlayerController(WorldContextObject, 0))
+    if (APlayerController* PC = UGameplayStatics::GetPlayerController(WorldContextObject, 0))
     {
         OutTDRPGHUD = Cast<ATDRPGHUD>(PC->GetHUD());
-        if(OutTDRPGHUD)
+        if (OutTDRPGHUD)
         {
             ATDRPGPlayerState* PS = PC->GetPlayerState<ATDRPGPlayerState>();
             UAbilitySystemComponent* ASC = PS->GetAbilitySystemComponent();
             UAttributeSet* AS = PS->GetAttributeSet();
-            
+
             OutWCParams.PlayerController = PC;
             OutWCParams.PlayerState = PS;
             OutWCParams.AbilitySystemComponent = ASC;
-            OutWCParams.AttributeSet = AS;            
+            OutWCParams.AttributeSet = AS;
             return true;
         }
     }
@@ -41,11 +40,11 @@ UOverlayWidgetController* UTDRPGAbilitySystemLibrary::GetOverlayWidgetController
 {
     FWidgetControllerParams WCParams;
     ATDRPGHUD* TDRPGHUD = nullptr;
-    if(MakeWidgetControllerParams(WorldContextObject, WCParams, TDRPGHUD))
+    if (MakeWidgetControllerParams(WorldContextObject, WCParams, TDRPGHUD))
     {
         return TDRPGHUD->GetOverlayWidgetController(WCParams);
-    }    
-    
+    }
+
     return nullptr;
 }
 
@@ -53,11 +52,11 @@ UAttributeWidgetController* UTDRPGAbilitySystemLibrary::GetAttributeWidgetContro
 {
     FWidgetControllerParams WCParams;
     ATDRPGHUD* TDRPGHUD = nullptr;
-    if(MakeWidgetControllerParams(WorldContextObject, WCParams, TDRPGHUD))
+    if (MakeWidgetControllerParams(WorldContextObject, WCParams, TDRPGHUD))
     {
         return TDRPGHUD->GetAttributeWidgetController(WCParams);
-    }    
-    
+    }
+
     return nullptr;
 }
 
@@ -65,85 +64,92 @@ USpellMenuWidgetController* UTDRPGAbilitySystemLibrary::GetSpellMenuWidgetContro
 {
     FWidgetControllerParams WCParams;
     ATDRPGHUD* TDRPGHUD = nullptr;
-    if(MakeWidgetControllerParams(WorldContextObject, WCParams, TDRPGHUD))
+    if (MakeWidgetControllerParams(WorldContextObject, WCParams, TDRPGHUD))
     {
         return TDRPGHUD->GetSpellMenuWidgetController(WCParams);
-    }    
-    
+    }
+
     return nullptr;
 }
 
-void UTDRPGAbilitySystemLibrary::InitializeDefaultAttributes(const UObject* WorldContextObject, ECharacterClass CharacterClass, float Level, UAbilitySystemComponent* ASC)
+void UTDRPGAbilitySystemLibrary::InitializeDefaultAttributes(
+    const UObject* WorldContextObject, ECharacterClass CharacterClass, float Level, UAbilitySystemComponent* ASC)
 {
     UCharacterClassInfo* CharacterClassInfo = GetCharacterClassInfo(WorldContextObject);
-    if(!CharacterClassInfo) return;
-    
+    if (!CharacterClassInfo) return;
+
     FCharacterClassDefaultInfo ClassDefaultInfo = CharacterClassInfo->GetClassDefaultInfo(CharacterClass);
 
     AActor* AvatarActor = ASC->GetAvatarActor();
     FGameplayEffectContextHandle EffectContextHandle = ASC->MakeEffectContext();
     EffectContextHandle.AddSourceObject(AvatarActor);
-    
-    const FGameplayEffectSpecHandle PrimaryAttributeSpecHandle = ASC->MakeOutgoingSpec(ClassDefaultInfo.PrimaryAttributes, Level, EffectContextHandle);
+
+    const FGameplayEffectSpecHandle PrimaryAttributeSpecHandle =
+        ASC->MakeOutgoingSpec(ClassDefaultInfo.PrimaryAttributes, Level, EffectContextHandle);
     ASC->ApplyGameplayEffectSpecToSelf(*PrimaryAttributeSpecHandle.Data.Get());
 
-    const FGameplayEffectSpecHandle SecondaryAttributeSpecHandle = ASC->MakeOutgoingSpec(CharacterClassInfo->SecondaryAttributes, Level, EffectContextHandle);
+    const FGameplayEffectSpecHandle SecondaryAttributeSpecHandle =
+        ASC->MakeOutgoingSpec(CharacterClassInfo->SecondaryAttributes, Level, EffectContextHandle);
     ASC->ApplyGameplayEffectSpecToSelf(*SecondaryAttributeSpecHandle.Data.Get());
-    
-    const FGameplayEffectSpecHandle VitalAttributeSpecHandle = ASC->MakeOutgoingSpec(CharacterClassInfo->VitalAttributes, Level, EffectContextHandle);
+
+    const FGameplayEffectSpecHandle VitalAttributeSpecHandle =
+        ASC->MakeOutgoingSpec(CharacterClassInfo->VitalAttributes, Level, EffectContextHandle);
     ASC->ApplyGameplayEffectSpecToSelf(*VitalAttributeSpecHandle.Data.Get());
 }
 
-void UTDRPGAbilitySystemLibrary::GiveStartupAbilities(const UObject* WorldContextObject, UAbilitySystemComponent* ASC, ECharacterClass CharacterClass)
+void UTDRPGAbilitySystemLibrary::GiveStartupAbilities(
+    const UObject* WorldContextObject, UAbilitySystemComponent* ASC, ECharacterClass CharacterClass)
 {
     UCharacterClassInfo* CharacterClassInfo = GetCharacterClassInfo(WorldContextObject);
-    if(CharacterClassInfo == nullptr) return;
-    
-    for(TSubclassOf<UGameplayAbility> AbilityClass : CharacterClassInfo->CommonAbilities)
+    if (CharacterClassInfo == nullptr) return;
+
+    for (TSubclassOf<UGameplayAbility> AbilityClass : CharacterClassInfo->CommonAbilities)
     {
         FGameplayAbilitySpec AbilitySpec = FGameplayAbilitySpec(AbilityClass, 1);
         ASC->GiveAbility(AbilitySpec);
     }
 
     const FCharacterClassDefaultInfo& DefaultInfo = CharacterClassInfo->GetClassDefaultInfo(CharacterClass);
-    for(TSubclassOf<UGameplayAbility> AbilityClass : DefaultInfo.StartupAbilities)
+    for (TSubclassOf<UGameplayAbility> AbilityClass : DefaultInfo.StartupAbilities)
     {
-        if(ASC->GetAvatarActor()->Implements<UTDRPGCombatInterface>())
+        if (ASC->GetAvatarActor()->Implements<UTDRPGCombatInterface>())
         {
-            FGameplayAbilitySpec AbilitySpec = FGameplayAbilitySpec(AbilityClass, ITDRPGCombatInterface::Execute_GetPlayerLevel(ASC->GetAvatarActor()));
+            FGameplayAbilitySpec AbilitySpec =
+                FGameplayAbilitySpec(AbilityClass, ITDRPGCombatInterface::Execute_GetPlayerLevel(ASC->GetAvatarActor()));
             ASC->GiveAbility(AbilitySpec);
         }
     }
 }
 
-int32 UTDRPGAbilitySystemLibrary::GetXPRewardForClassAndLevel(const UObject* WorldContextObject, ECharacterClass CharacterClass, int32 CharacterLevel)
+int32 UTDRPGAbilitySystemLibrary::GetXPRewardForClassAndLevel(
+    const UObject* WorldContextObject, ECharacterClass CharacterClass, int32 CharacterLevel)
 {
     const UCharacterClassInfo* CharacterClassInfo = UTDRPGAbilitySystemLibrary::GetCharacterClassInfo(WorldContextObject);
-    if(CharacterClassInfo == nullptr) return 0;
+    if (CharacterClassInfo == nullptr) return 0;
 
     const FCharacterClassDefaultInfo& DefaultInfo = CharacterClassInfo->GetClassDefaultInfo(CharacterClass);
     const float XPReward = DefaultInfo.XPReward.GetValueAtLevel(CharacterLevel);
-    
+
     return static_cast<int32>(XPReward);
 }
 
 UCharacterClassInfo* UTDRPGAbilitySystemLibrary::GetCharacterClassInfo(const UObject* WorldContextObject)
 {
     const ATDRPGGameModeBase* TDRPGGameMode = Cast<ATDRPGGameModeBase>(UGameplayStatics::GetGameMode(WorldContextObject));
-    if(TDRPGGameMode == nullptr) return nullptr;
+    if (TDRPGGameMode == nullptr) return nullptr;
     return TDRPGGameMode->CharacterClassInfo;
 }
 
 UAbilityInfo* UTDRPGAbilitySystemLibrary::GetAbilityInfo(const UObject* WorldContextObject)
 {
     const ATDRPGGameModeBase* TDRPGGameMode = Cast<ATDRPGGameModeBase>(UGameplayStatics::GetGameMode(WorldContextObject));
-    if(TDRPGGameMode == nullptr) return nullptr;
+    if (TDRPGGameMode == nullptr) return nullptr;
     return TDRPGGameMode->AbilityInfo;
 }
 
 bool UTDRPGAbilitySystemLibrary::IsBlockedHit(const FGameplayEffectContextHandle& EffectContextHandle)
 {
-    if(const FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<const FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    if (const FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<const FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
     {
         return TDRPGEffectContext->IsBlockedHit();
     }
@@ -152,16 +158,64 @@ bool UTDRPGAbilitySystemLibrary::IsBlockedHit(const FGameplayEffectContextHandle
 
 bool UTDRPGAbilitySystemLibrary::IsCriticalHit(const FGameplayEffectContextHandle& EffectContextHandle)
 {
-    if(const FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<const FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    if (const FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<const FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
     {
         return TDRPGEffectContext->IsCriticalHit();
     }
     return false;
 }
 
+bool UTDRPGAbilitySystemLibrary::IsSuccessfulDebuff(const FGameplayEffectContextHandle& EffectContextHandle)
+{
+    if (const FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<const FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    {
+        return TDRPGEffectContext->IsSuccessfulDebuff();
+    }
+    return false;
+}
+
+float UTDRPGAbilitySystemLibrary::GetDebuffDamage(const FGameplayEffectContextHandle& EffectContextHandle)
+{
+    if (const FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<const FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    {
+        return TDRPGEffectContext->GetDebuffDamage();
+    }
+    return 0.0f;
+}
+
+float UTDRPGAbilitySystemLibrary::GetDebuffDuration(const FGameplayEffectContextHandle& EffectContextHandle)
+{
+    if (const FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<const FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    {
+        return TDRPGEffectContext->GetDebuffDuration();
+    }
+    return 0.0f;
+}
+
+float UTDRPGAbilitySystemLibrary::GetDebuffFrequency(const FGameplayEffectContextHandle& EffectContextHandle)
+{
+    if (const FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<const FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    {
+        return TDRPGEffectContext->GetDebuffFrequency();
+    }
+    return 0.0f;
+}
+
+FGameplayTag UTDRPGAbilitySystemLibrary::GetDamageType(const FGameplayEffectContextHandle& EffectContextHandle)
+{
+    if (const FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<const FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    {
+        if (TDRPGEffectContext->GetDamageType().IsValid())
+        {
+            return *TDRPGEffectContext->GetDamageType();
+        }
+    }
+    return FGameplayTag();
+}
+
 void UTDRPGAbilitySystemLibrary::SetIsBlockedHit(FGameplayEffectContextHandle& EffectContextHandle, bool bInIsBlockedHit)
 {
-    if(FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    if (FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
     {
         TDRPGEffectContext->SetIsBlockedHit(bInIsBlockedHit);
     }
@@ -169,7 +223,7 @@ void UTDRPGAbilitySystemLibrary::SetIsBlockedHit(FGameplayEffectContextHandle& E
 
 void UTDRPGAbilitySystemLibrary::SetIsCriticalHit(FGameplayEffectContextHandle& EffectContextHandle, bool bInIsCriticalHit)
 {
-    if(FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    if (FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
     {
         TDRPGEffectContext->SetIsCriticalHit(bInIsCriticalHit);
     }
@@ -180,20 +234,17 @@ void UTDRPGAbilitySystemLibrary::GetLivePlayersWithinRadius(const UObject* World
 {
     FCollisionQueryParams SphereParams;
     SphereParams.AddIgnoredActors(ActorsToIgnore);
-    
+
     if (const UWorld* World = GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::LogAndReturnNull))
     {
         TArray<FOverlapResult> Overlaps;
-        World->OverlapMultiByObjectType(Overlaps,
-            SphereOrigin,
-            FQuat::Identity,
-            FCollisionObjectQueryParams(FCollisionObjectQueryParams::InitType::AllDynamicObjects),
-            FCollisionShape::MakeSphere(Radius),
+        World->OverlapMultiByObjectType(Overlaps, SphereOrigin, FQuat::Identity,
+            FCollisionObjectQueryParams(FCollisionObjectQueryParams::InitType::AllDynamicObjects), FCollisionShape::MakeSphere(Radius),
             SphereParams);
 
-        for(FOverlapResult& Overlap : Overlaps)
+        for (FOverlapResult& Overlap : Overlaps)
         {
-            if(Overlap.GetActor()->Implements<UTDRPGCombatInterface>() && !ITDRPGCombatInterface::Execute_IsDead(Overlap.GetActor()))
+            if (Overlap.GetActor()->Implements<UTDRPGCombatInterface>() && !ITDRPGCombatInterface::Execute_IsDead(Overlap.GetActor()))
             {
                 OutOverlappingActors.AddUnique(Overlap.GetActor());
             }
@@ -213,17 +264,22 @@ FGameplayEffectContextHandle UTDRPGAbilitySystemLibrary::ApplyDamageEffect(const
 {
     const FTDRPGGameplayTags GameplayTags = FTDRPGGameplayTags::Get();
     const AActor* SourceAvatarActor = DamageEffectParams.SourceAbilitySystemComponent->GetAvatarActor();
-    
+
     FGameplayEffectContextHandle EffectContextHandle = DamageEffectParams.SourceAbilitySystemComponent->MakeEffectContext();
-    EffectContextHandle.AddSourceObject(SourceAvatarActor);    
-    const FGameplayEffectSpecHandle SpecHandle = DamageEffectParams.SourceAbilitySystemComponent->MakeOutgoingSpec(DamageEffectParams.DamageGameplayEffectClass, DamageEffectParams.AbilityLevel, EffectContextHandle);
+    EffectContextHandle.AddSourceObject(SourceAvatarActor);
+    const FGameplayEffectSpecHandle SpecHandle = DamageEffectParams.SourceAbilitySystemComponent->MakeOutgoingSpec(
+        DamageEffectParams.DamageGameplayEffectClass, DamageEffectParams.AbilityLevel, EffectContextHandle);
 
     UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle, DamageEffectParams.DamageType, DamageEffectParams.BaseDamage);
-    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle, GameplayTags.Debuff_Info_Chance, DamageEffectParams.DebuffChance);
-    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle, GameplayTags.Debuff_Info_Damage, DamageEffectParams.DebuffDamage);
-    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle, GameplayTags.Debuff_Info_Duration, DamageEffectParams.DebuffDuration);
-    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle, GameplayTags.Debuff_Info_Frequency, DamageEffectParams.DebuffFrequency);
-    
+    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(
+        SpecHandle, GameplayTags.Debuff_Info_Chance, DamageEffectParams.DebuffChance);
+    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(
+        SpecHandle, GameplayTags.Debuff_Info_Damage, DamageEffectParams.DebuffDamage);
+    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(
+        SpecHandle, GameplayTags.Debuff_Info_Duration, DamageEffectParams.DebuffDuration);
+    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(
+        SpecHandle, GameplayTags.Debuff_Info_Frequency, DamageEffectParams.DebuffFrequency);
+
     DamageEffectParams.TargetAbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data);
-    return EffectContextHandle;   
+    return EffectContextHandle;
 }

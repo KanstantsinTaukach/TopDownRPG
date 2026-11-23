@@ -10,14 +10,14 @@ struct FDamageEffectParams
 {
     GENERATED_BODY()
 
-    FDamageEffectParams(){};
+    FDamageEffectParams() {};
 
     UPROPERTY()
     TObjectPtr<UObject> WorldContextObject = nullptr;
 
     UPROPERTY()
     TSubclassOf<UGameplayEffect> DamageGameplayEffectClass = nullptr;
-    
+
     UPROPERTY()
     TObjectPtr<UAbilitySystemComponent> SourceAbilitySystemComponent;
 
@@ -53,10 +53,7 @@ struct FTDRPGGameplayEffectContext : public FGameplayEffectContext
 
 public:
     /** Returns the actual struct used for serialization, subclasses must override this! */
-    virtual UScriptStruct* GetScriptStruct() const override
-    {
-        return FGameplayEffectContext::StaticStruct();
-    }
+    virtual UScriptStruct* GetScriptStruct() const override { return FGameplayEffectContext::StaticStruct(); }
 
     /** Creates a copy of this context, used to duplicate for later modifications */
     virtual FTDRPGGameplayEffectContext* Duplicate() const
@@ -75,21 +72,42 @@ public:
     virtual bool NetSerialize(FArchive& Ar, class UPackageMap* Map, bool& bOutSuccess) override;
 
     bool IsCriticalHit() const { return bIsCriticalHit; }
-    bool IsBlockedHit () const { return bIsBlockedHit; }
+    bool IsBlockedHit() const { return bIsBlockedHit; }
+    bool IsSuccessfulDebuff() const { return bIsSuccessfulDebuff; }
+    float GetDebuffDamage() const { return DebuffDamage; }
+    float GetDebuffDuration() const { return DebuffDuration; }
+    float GetDebuffFrequency() const { return DebuffFrequency; }
+    TSharedPtr<FGameplayTag> GetDamageType() const { return DamageType; }
 
     void SetIsCriticalHit(bool bInIsCriticalHit) { bIsCriticalHit = bInIsCriticalHit; }
     void SetIsBlockedHit(bool bInIsBlockedHit) { bIsBlockedHit = bInIsBlockedHit; }
-    
+    void SetIsSuccessfulDebuff(bool bInIsSuccessfulDebuff) { bIsSuccessfulDebuff = bInIsSuccessfulDebuff; }
+    void SetDebuffDamage(float InDamage) { DebuffDamage = InDamage; };
+    void SetDebuffDuration(float InDebuffDuration) { DebuffDuration = InDebuffDuration; };
+    void SetDebuffFrequency(float InFrequency) { DebuffFrequency = InFrequency; };
+
 protected:
-    UPROPERTY()
-    bool bIsBlockedHit = false;
+    UPROPERTY() bool bIsBlockedHit = false;
 
     UPROPERTY()
     bool bIsCriticalHit = false;
+
+    UPROPERTY()
+    bool bIsSuccessfulDebuff = false;
+
+    UPROPERTY()
+    float DebuffDamage = 0.0f;
+
+    UPROPERTY()
+    float DebuffDuration = 0.0f;
+
+    UPROPERTY()
+    float DebuffFrequency = 0.0f;
+
+    TSharedPtr<FGameplayTag> DamageType;
 };
 
-template<>
-struct TStructOpsTypeTraits<FTDRPGGameplayEffectContext> : public TStructOpsTypeTraitsBase2<FGameplayEffectContext>
+template <> struct TStructOpsTypeTraits<FTDRPGGameplayEffectContext> : public TStructOpsTypeTraitsBase2<FGameplayEffectContext>
 {
     enum
     {
