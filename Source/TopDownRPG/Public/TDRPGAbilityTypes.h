@@ -85,6 +85,7 @@ public:
     void SetDebuffDamage(float InDamage) { DebuffDamage = InDamage; };
     void SetDebuffDuration(float InDebuffDuration) { DebuffDuration = InDebuffDuration; };
     void SetDebuffFrequency(float InFrequency) { DebuffFrequency = InFrequency; };
+    void SetDamageType(TSharedPtr<FGameplayTag> InDamageType) { DamageType = InDamageType; };
 
 protected:
     UPROPERTY() bool bIsBlockedHit = false;

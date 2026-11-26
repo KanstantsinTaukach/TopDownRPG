@@ -229,6 +229,47 @@ void UTDRPGAbilitySystemLibrary::SetIsCriticalHit(FGameplayEffectContextHandle& 
     }
 }
 
+void UTDRPGAbilitySystemLibrary::SetIsSuccessfulDebuff(FGameplayEffectContextHandle& EffectContextHandle, bool bInIsSuccessfulDebuff)
+{
+    if (FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    {
+        TDRPGEffectContext->SetIsSuccessfulDebuff(bInIsSuccessfulDebuff);
+    }
+}
+
+void UTDRPGAbilitySystemLibrary::SetDebuffDamage(FGameplayEffectContextHandle& EffectContextHandle, float InDamage)
+{
+    if (FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    {
+        TDRPGEffectContext->SetDebuffDamage(InDamage);
+    }
+}
+
+void UTDRPGAbilitySystemLibrary::SetDebuffDuration(FGameplayEffectContextHandle& EffectContextHandle, float InDebuffDuration)
+{
+    if (FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    {
+        TDRPGEffectContext->SetDebuffDuration(InDebuffDuration);
+    }
+}
+
+void UTDRPGAbilitySystemLibrary::SetDebuffFrequency(FGameplayEffectContextHandle& EffectContextHandle, float InFrequency)
+{
+    if (FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    {
+        TDRPGEffectContext->SetDebuffFrequency(InFrequency);
+    }
+}
+
+void UTDRPGAbilitySystemLibrary::SetDamageType(FGameplayEffectContextHandle& EffectContextHandle, const FGameplayTag& InDamageType)
+{
+    if (FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    {
+        const TSharedPtr<FGameplayTag> DamageType = MakeShared<FGameplayTag>(InDamageType);
+        TDRPGEffectContext->SetDamageType(DamageType);
+    }
+}
+
 void UTDRPGAbilitySystemLibrary::GetLivePlayersWithinRadius(const UObject* WorldContextObject, TArray<AActor*>& OutOverlappingActors,
     const TArray<AActor*>& ActorsToIgnore, float Radius, const FVector& SphereOrigin)
 {

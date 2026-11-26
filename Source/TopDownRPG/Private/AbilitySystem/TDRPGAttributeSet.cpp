@@ -30,7 +30,7 @@ UTDRPGAttributeSet::UTDRPGAttributeSet()
     TagsToAttributes.Add(GameplayTags.Attributes_Secondary_CriticalHitChance, GetCriticalHitChanceAttribute);
     TagsToAttributes.Add(GameplayTags.Attributes_Secondary_CriticalHitDamage, GetCriticalHitDamageAttribute);
     TagsToAttributes.Add(GameplayTags.Attributes_Secondary_CriticalHitResistance, GetCriticalHitResistanceAttribute);
-    
+
     TagsToAttributes.Add(GameplayTags.Attributes_Resistance_Fire, GetFireResistanceAttribute);
     TagsToAttributes.Add(GameplayTags.Attributes_Resistance_Lightning, GetLightningResistanceAttribute);
     TagsToAttributes.Add(GameplayTags.Attributes_Resistance_Arcane, GetArcaneResistanceAttribute);
@@ -39,16 +39,16 @@ UTDRPGAttributeSet::UTDRPGAttributeSet()
 
 void UTDRPGAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-    Super::GetLifetimeReplicatedProps(OutLifetimeProps);       
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
     DOREPLIFETIME_CONDITION_NOTIFY(UTDRPGAttributeSet, Strength, COND_None, REPNOTIFY_Always);
     DOREPLIFETIME_CONDITION_NOTIFY(UTDRPGAttributeSet, Intelligence, COND_None, REPNOTIFY_Always);
     DOREPLIFETIME_CONDITION_NOTIFY(UTDRPGAttributeSet, Resilience, COND_None, REPNOTIFY_Always);
     DOREPLIFETIME_CONDITION_NOTIFY(UTDRPGAttributeSet, Vigor, COND_None, REPNOTIFY_Always);
 
-    DOREPLIFETIME_CONDITION_NOTIFY(UTDRPGAttributeSet, Health, COND_None, REPNOTIFY_Always);    
-    DOREPLIFETIME_CONDITION_NOTIFY(UTDRPGAttributeSet, Mana, COND_None, REPNOTIFY_Always);    
-    
+    DOREPLIFETIME_CONDITION_NOTIFY(UTDRPGAttributeSet, Health, COND_None, REPNOTIFY_Always);
+    DOREPLIFETIME_CONDITION_NOTIFY(UTDRPGAttributeSet, Mana, COND_None, REPNOTIFY_Always);
+
     DOREPLIFETIME_CONDITION_NOTIFY(UTDRPGAttributeSet, MaxHealth, COND_None, REPNOTIFY_Always);
     DOREPLIFETIME_CONDITION_NOTIFY(UTDRPGAttributeSet, MaxMana, COND_None, REPNOTIFY_Always);
     DOREPLIFETIME_CONDITION_NOTIFY(UTDRPGAttributeSet, HealthRegeneration, COND_None, REPNOTIFY_Always);
@@ -70,11 +70,11 @@ void UTDRPGAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute,
 {
     Super::PreAttributeChange(Attribute, NewValue);
 
-    if(Attribute == GetHealthAttribute())
+    if (Attribute == GetHealthAttribute())
     {
         NewValue = FMath::Clamp(NewValue, 0.0f, GetMaxHealth());
     }
-    if(Attribute == GetManaAttribute())
+    if (Attribute == GetManaAttribute())
     {
         NewValue = FMath::Clamp(NewValue, 0.0f, GetMaxMana());
     }
@@ -87,94 +87,115 @@ void UTDRPGAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffectM
     FEffectProperties Props;
     SetEffectProperties(Data, Props);
 
-    if(Data.EvaluatedData.Attribute == GetHealthAttribute())
+    if (Data.EvaluatedData.Attribute == GetHealthAttribute())
     {
         SetHealth(FMath::Clamp(GetHealth(), 0.0f, GetMaxHealth()));
     }
-    if(Data.EvaluatedData.Attribute == GetManaAttribute())
+    if (Data.EvaluatedData.Attribute == GetManaAttribute())
     {
         SetMana(FMath::Clamp(GetMana(), 0.0f, GetMaxMana()));
     }
-    if(Data.EvaluatedData.Attribute == GetIncomingDamageAttribute())
+    if (Data.EvaluatedData.Attribute == GetIncomingDamageAttribute())
     {
-        const float LocalIncomingDamage = GetIncomingDamage();
-        SetIncomingDamage(0.0f);
-        if(LocalIncomingDamage > 0.0f)
+        HandleIncomingDamage(Props);
+    }
+    if (Data.EvaluatedData.Attribute == GetIncomingXPAttribute())
+    {
+        HandleIncomingXP(Props);
+    }
+}
+
+void UTDRPGAttributeSet::HandleIncomingDamage(const FEffectProperties& Props)
+{
+    const float LocalIncomingDamage = GetIncomingDamage();
+    SetIncomingDamage(0.0f);
+    if (LocalIncomingDamage > 0.0f)
+    {
+        const float NewHealth = GetHealth() - LocalIncomingDamage;
+        SetHealth(FMath::Clamp(NewHealth, 0.0f, GetMaxHealth()));
+
+        const bool bFatal = NewHealth <= 0.0f;
+
+        if (bFatal)
         {
-            const float NewHealth = GetHealth() - LocalIncomingDamage;
-            SetHealth(FMath::Clamp(NewHealth, 0.0f, GetMaxHealth()));
-
-            const bool bFatal = NewHealth <= 0.0f;
-            
-            if(bFatal)
+            ITDRPGCombatInterface* CombatInterface = Cast<ITDRPGCombatInterface>(Props.TargetAvatarActor);
+            if (CombatInterface)
             {
-                ITDRPGCombatInterface* CombatInterface = Cast<ITDRPGCombatInterface>(Props.TargetAvatarActor);
-                if(CombatInterface)
-                {
-                    CombatInterface->Die();
-                }
-                SendXPEvent(Props);
+                CombatInterface->Die();
             }
-            else
-            {
-                FGameplayTagContainer TagContainer;
-                TagContainer.AddTag(FTDRPGGameplayTags::Get().Effects_HitReact);
-                Props.TargetASC->TryActivateAbilitiesByTag(TagContainer);
-            }
+            SendXPEvent(Props);
+        }
+        else
+        {
+            FGameplayTagContainer TagContainer;
+            TagContainer.AddTag(FTDRPGGameplayTags::Get().Effects_HitReact);
+            Props.TargetASC->TryActivateAbilitiesByTag(TagContainer);
+        }
 
-            const bool bBlock = UTDRPGAbilitySystemLibrary::IsBlockedHit(Props.EffectContextHandle);
-            const bool bCriticalHit = UTDRPGAbilitySystemLibrary::IsCriticalHit(Props.EffectContextHandle);
-            ShowFloatingText(Props, LocalIncomingDamage, bBlock, bCriticalHit);
+        const bool bBlock = UTDRPGAbilitySystemLibrary::IsBlockedHit(Props.EffectContextHandle);
+        const bool bCriticalHit = UTDRPGAbilitySystemLibrary::IsCriticalHit(Props.EffectContextHandle);
+        ShowFloatingText(Props, LocalIncomingDamage, bBlock, bCriticalHit);
+
+        if (UTDRPGAbilitySystemLibrary::IsSuccessfulDebuff(Props.EffectContextHandle))
+        {
+            Debuff(Props);
         }
     }
-    if(Data.EvaluatedData.Attribute == GetIncomingXPAttribute())
+}
+
+void UTDRPGAttributeSet::HandleIncomingXP(const FEffectProperties& Props)
+{
+    const float LocalIncomingXP = GetIncomingXP();
+    SetIncomingXP(0.0f);
+
+    // Source character is the owner, since GA_ListenForEvents applies GE_EventBasedEffect, adding to IncomingXP
+    if (Props.SourceCharacter->Implements<UTDRPGPlayerInterface>() && Props.SourceCharacter->Implements<UTDRPGCombatInterface>())
     {
-        const float LocalIncomingXP = GetIncomingXP();
-        SetIncomingXP(0.0f);
+        const int32 CurrentLevel = ITDRPGCombatInterface::Execute_GetPlayerLevel(Props.SourceCharacter);
+        const int32 CurrentXP = ITDRPGPlayerInterface::Execute_GetXP(Props.SourceCharacter);
 
-        // Source character is the owner, since GA_ListenForEvents applies GE_EventBasedEffect, adding to IncomingXP
-        if(Props.SourceCharacter->Implements<UTDRPGPlayerInterface>() && Props.SourceCharacter->Implements<UTDRPGCombatInterface>())
+        const int32 NewLevel =
+            ITDRPGPlayerInterface::Execute_FindLevelForXP(Props.SourceCharacter, CurrentXP + static_cast<int32>(LocalIncomingXP));
+        const int32 NumLevelUps = NewLevel - CurrentLevel;
+        if (NumLevelUps > 0)
         {
-            const int32 CurrentLevel = ITDRPGCombatInterface::Execute_GetPlayerLevel(Props.SourceCharacter);
-            const int32 CurrentXP = ITDRPGPlayerInterface::Execute_GetXP(Props.SourceCharacter);
-
-            const int32 NewLevel = ITDRPGPlayerInterface::Execute_FindLevelForXP(Props.SourceCharacter, CurrentXP + static_cast<int32>(LocalIncomingXP));
-            const int32 NumLevelUps = NewLevel - CurrentLevel;
-            if(NumLevelUps > 0)
+            int32 AttributePointsReward = 0;
+            int32 SpellPointsReward = 0;
+            for (int32 i = CurrentLevel; i < NewLevel; ++i)
             {
-                int32 AttributePointsReward = 0;
-                int32 SpellPointsReward = 0;
-                for(int32 i = CurrentLevel; i < NewLevel; ++i)
-                {
-                    AttributePointsReward += ITDRPGPlayerInterface::Execute_GetAttributePointsReward(Props.SourceCharacter, i);
-                    SpellPointsReward += ITDRPGPlayerInterface::Execute_GetSpellPointsReward(Props.SourceCharacter, i);
-                }                
-
-                ITDRPGPlayerInterface::Execute_AddToPlayerLevel(Props.SourceCharacter, NumLevelUps);
-                ITDRPGPlayerInterface::Execute_AddToAttributePoints(Props.SourceCharacter, AttributePointsReward);
-                ITDRPGPlayerInterface::Execute_AddToSpellPoints(Props.SourceCharacter, SpellPointsReward);
-
-                bTopOffHealth = true;
-                bTopOffMana = true;
-                
-                ITDRPGPlayerInterface::Execute_LevelUp(Props.SourceCharacter);
+                AttributePointsReward += ITDRPGPlayerInterface::Execute_GetAttributePointsReward(Props.SourceCharacter, i);
+                SpellPointsReward += ITDRPGPlayerInterface::Execute_GetSpellPointsReward(Props.SourceCharacter, i);
             }
-            
-            ITDRPGPlayerInterface::Execute_AddToXP(Props.SourceCharacter, LocalIncomingXP);
-        }        
+
+            ITDRPGPlayerInterface::Execute_AddToPlayerLevel(Props.SourceCharacter, NumLevelUps);
+            ITDRPGPlayerInterface::Execute_AddToAttributePoints(Props.SourceCharacter, AttributePointsReward);
+            ITDRPGPlayerInterface::Execute_AddToSpellPoints(Props.SourceCharacter, SpellPointsReward);
+
+            bTopOffHealth = true;
+            bTopOffMana = true;
+
+            ITDRPGPlayerInterface::Execute_LevelUp(Props.SourceCharacter);
+        }
+
+        ITDRPGPlayerInterface::Execute_AddToXP(Props.SourceCharacter, LocalIncomingXP);
     }
+}
+
+void UTDRPGAttributeSet::Debuff(const FEffectProperties& Props)
+{
+    //
 }
 
 void UTDRPGAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue)
 {
     Super::PostAttributeChange(Attribute, OldValue, NewValue);
 
-    if(Attribute == GetMaxHealthAttribute() && bTopOffHealth)
+    if (Attribute == GetMaxHealthAttribute() && bTopOffHealth)
     {
         SetHealth(GetMaxHealth());
         bTopOffHealth = false;
     }
-    if(Attribute == GetMaxManaAttribute() && bTopOffMana)
+    if (Attribute == GetMaxManaAttribute() && bTopOffMana)
     {
         SetMana(GetMaxMana());
         bTopOffMana = false;
@@ -183,7 +204,7 @@ void UTDRPGAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute
 
 void UTDRPGAttributeSet::SendXPEvent(const FEffectProperties& Props)
 {
-    if(Props.TargetCharacter->Implements<UTDRPGCombatInterface>())
+    if (Props.TargetCharacter->Implements<UTDRPGCombatInterface>())
     {
         const int32 TargetLevel = ITDRPGCombatInterface::Execute_GetPlayerLevel(Props.TargetCharacter);
         const ECharacterClass TargetClass = ITDRPGCombatInterface::Execute_GetCharacterClass(Props.TargetCharacter);
@@ -197,16 +218,16 @@ void UTDRPGAttributeSet::SendXPEvent(const FEffectProperties& Props)
     }
 }
 
-void UTDRPGAttributeSet::ShowFloatingText(FEffectProperties& Props, float Damage, bool bBlockedHit, bool bCriticalHit) const
+void UTDRPGAttributeSet::ShowFloatingText(const FEffectProperties& Props, float Damage, bool bBlockedHit, bool bCriticalHit) const
 {
-    if(Props.SourceCharacter != Props.TargetCharacter)
-    {        
-        if(ATDRPGPlayerController* PC = Cast<ATDRPGPlayerController>(Props.SourceCharacter->Controller))
+    if (Props.SourceCharacter != Props.TargetCharacter)
+    {
+        if (ATDRPGPlayerController* PC = Cast<ATDRPGPlayerController>(Props.SourceCharacter->Controller))
         {
             PC->ShowDamageNumber(Props.TargetCharacter, Damage, bBlockedHit, bCriticalHit);
             return;
         }
-        if(ATDRPGPlayerController* PC = Cast<ATDRPGPlayerController>(Props.TargetCharacter->Controller))
+        if (ATDRPGPlayerController* PC = Cast<ATDRPGPlayerController>(Props.TargetCharacter->Controller))
         {
             PC->ShowDamageNumber(Props.TargetCharacter, Damage, bBlockedHit, bCriticalHit);
         }
@@ -216,30 +237,30 @@ void UTDRPGAttributeSet::ShowFloatingText(FEffectProperties& Props, float Damage
 void UTDRPGAttributeSet::SetEffectProperties(const struct FGameplayEffectModCallbackData& Data, FEffectProperties& Props) const
 {
     // Source = causer of the effect, Target = target of the effect (owner of this AS)
-    
+
     Props.EffectContextHandle = Data.EffectSpec.GetContext();
     Props.SourceASC = Props.EffectContextHandle.GetOriginalInstigatorAbilitySystemComponent();
 
-    if(IsValid(Props.SourceASC) && Props.SourceASC->AbilityActorInfo.IsValid() && Props.SourceASC->AbilityActorInfo->AvatarActor.IsValid())
+    if (IsValid(Props.SourceASC) && Props.SourceASC->AbilityActorInfo.IsValid() && Props.SourceASC->AbilityActorInfo->AvatarActor.IsValid())
     {
         Props.SourceAvatarActor = Props.SourceASC->AbilityActorInfo->AvatarActor.Get();
 
         Props.SourceController = Props.SourceASC->AbilityActorInfo->PlayerController.Get();
-        if(Props.SourceController == nullptr && Props.SourceAvatarActor != nullptr)
+        if (Props.SourceController == nullptr && Props.SourceAvatarActor != nullptr)
         {
-            if(const APawn* Pawn = Cast<APawn>(Props.SourceAvatarActor))
+            if (const APawn* Pawn = Cast<APawn>(Props.SourceAvatarActor))
             {
                 Props.SourceController = Pawn->GetController();
             }
         }
 
-        if(Props.SourceController)
+        if (Props.SourceController)
         {
             Props.SourceCharacter = Cast<ACharacter>(Props.SourceController->GetPawn());
         }
     }
 
-    if(Data.Target.AbilityActorInfo.IsValid() && Data.Target.AbilityActorInfo->AvatarActor.IsValid())
+    if (Data.Target.AbilityActorInfo.IsValid() && Data.Target.AbilityActorInfo->AvatarActor.IsValid())
     {
         Props.TargetAvatarActor = Data.Target.AbilityActorInfo->AvatarActor.Get();
         Props.TargetController = Data.Target.AbilityActorInfo->PlayerController.Get();

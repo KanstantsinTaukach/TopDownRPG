@@ -7,19 +7,19 @@
 #include "AbilitySystemComponent.h"
 #include "TDRPGAttributeSet.generated.h"
 
-#define ATTRIBUTE_ACCESSORS(ClassName, PropertyName) \
-	GAMEPLAYATTRIBUTE_PROPERTY_GETTER(ClassName, PropertyName) \
-	GAMEPLAYATTRIBUTE_VALUE_GETTER(PropertyName) \
-	GAMEPLAYATTRIBUTE_VALUE_SETTER(PropertyName) \
-	GAMEPLAYATTRIBUTE_VALUE_INITTER(PropertyName)
+#define ATTRIBUTE_ACCESSORS(ClassName, PropertyName)                                                                                       \
+    GAMEPLAYATTRIBUTE_PROPERTY_GETTER(ClassName, PropertyName)                                                                             \
+    GAMEPLAYATTRIBUTE_VALUE_GETTER(PropertyName)                                                                                           \
+    GAMEPLAYATTRIBUTE_VALUE_SETTER(PropertyName)                                                                                           \
+    GAMEPLAYATTRIBUTE_VALUE_INITTER(PropertyName)
 
 USTRUCT()
 struct FEffectProperties
 {
     GENERATED_BODY()
 
-    FEffectProperties(){}
-    
+    FEffectProperties() {}
+
     FGameplayEffectContextHandle EffectContextHandle;
 
     UPROPERTY()
@@ -38,18 +38,17 @@ struct FEffectProperties
     UPROPERTY()
     AController* TargetController = nullptr;
     UPROPERTY()
-    ACharacter* TargetCharacter = nullptr;    
+    ACharacter* TargetCharacter = nullptr;
 };
 
-//typedef is specific to the FGameplayAttribute() signature, but TStaticFuncPtr is generic to any signature chosen
-//typedef TBaseStaticDelegateInstance<FGameplayAttribute(), FDefaultDelegateUserPolicy>::FFuncPtr FAttributeFuncPtr;
-template<class T>
-using TStaticFuncPtr = typename TBaseStaticDelegateInstance<T, FDefaultDelegateUserPolicy>::FFuncPtr;
+// typedef is specific to the FGameplayAttribute() signature, but TStaticFuncPtr is generic to any signature chosen
+// typedef TBaseStaticDelegateInstance<FGameplayAttribute(), FDefaultDelegateUserPolicy>::FFuncPtr FAttributeFuncPtr;
+template <class T> using TStaticFuncPtr = typename TBaseStaticDelegateInstance<T, FDefaultDelegateUserPolicy>::FFuncPtr;
 
 UCLASS()
 class TOPDOWNRPG_API UTDRPGAttributeSet : public UAttributeSet
 {
-	GENERATED_BODY()
+    GENERATED_BODY()
 
 public:
     UTDRPGAttributeSet();
@@ -61,7 +60,7 @@ public:
     virtual void PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue) override;
 
     TMap<FGameplayTag, TStaticFuncPtr<FGameplayAttribute()>> TagsToAttributes;
-    
+
     /*
      * Primary Attributes
      */
@@ -85,18 +84,18 @@ public:
     /*
      * Vital Attributes
      */
-    
+
     UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_Health, Category = "Vital Attributes")
     FGameplayAttributeData Health;
-    ATTRIBUTE_ACCESSORS(UTDRPGAttributeSet, Health);    
+    ATTRIBUTE_ACCESSORS(UTDRPGAttributeSet, Health);
 
     UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_Mana, Category = "Vital Attributes")
     FGameplayAttributeData Mana;
     ATTRIBUTE_ACCESSORS(UTDRPGAttributeSet, Mana);
-    
+
     /*
      * Secondary Attributes
-     */    
+     */
 
     UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_MaxHealth, Category = "Secondary Attributes")
     FGameplayAttributeData MaxHealth;
@@ -157,10 +156,10 @@ public:
     UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_PhysicalResistance, Category = "Resistance Attributes")
     FGameplayAttributeData PhysicalResistance;
     ATTRIBUTE_ACCESSORS(UTDRPGAttributeSet, PhysicalResistance);
-        
+
     /*
      * Meta Attributes
-     */   
+     */
 
     UPROPERTY(BlueprintReadOnly, Category = "Meta Attributes")
     FGameplayAttributeData IncomingDamage;
@@ -169,7 +168,7 @@ public:
     UPROPERTY(BlueprintReadOnly, Category = "Meta Attributes")
     FGameplayAttributeData IncomingXP;
     ATTRIBUTE_ACCESSORS(UTDRPGAttributeSet, IncomingXP);
-    
+
     UFUNCTION()
     void OnRep_Strength(const FGameplayAttributeData& OldStrength) const;
     UFUNCTION()
@@ -179,44 +178,48 @@ public:
     UFUNCTION()
     void OnRep_Vigor(const FGameplayAttributeData& OldVigor) const;
     UFUNCTION()
-    
+
     void OnRep_Health(const FGameplayAttributeData& OldHealth) const;
     UFUNCTION()
     void OnRep_Mana(const FGameplayAttributeData& OldMana) const;
-    
+
     UFUNCTION()
     void OnRep_MaxHealth(const FGameplayAttributeData& OldMaxHealth) const;
-    UFUNCTION()    
+    UFUNCTION()
     void OnRep_MaxMana(const FGameplayAttributeData& OldMaxMana) const;
-    UFUNCTION()    
+    UFUNCTION()
     void OnRep_HealthRegeneration(const FGameplayAttributeData& OldHealthRegeneration) const;
-    UFUNCTION()    
+    UFUNCTION()
     void OnRep_ManaRegeneration(const FGameplayAttributeData& OldManaRegeneration) const;
-    UFUNCTION()    
+    UFUNCTION()
     void OnRep_Armor(const FGameplayAttributeData& OldArmor) const;
-    UFUNCTION()    
-    void OnRep_ArmorPenetration(const FGameplayAttributeData& OldArmorPenetration) const;    
-    UFUNCTION()    
+    UFUNCTION()
+    void OnRep_ArmorPenetration(const FGameplayAttributeData& OldArmorPenetration) const;
+    UFUNCTION()
     void OnRep_BlockChance(const FGameplayAttributeData& OldBlockChance) const;
-    UFUNCTION()    
+    UFUNCTION()
     void OnRep_CriticalHitChance(const FGameplayAttributeData& OldCriticalHitChance) const;
-    UFUNCTION()    
+    UFUNCTION()
     void OnRep_CriticalHitDamage(const FGameplayAttributeData& OldCriticalHitDamage) const;
-    UFUNCTION()    
+    UFUNCTION()
     void OnRep_CriticalHitResistance(const FGameplayAttributeData& OldCriticalHitResistance) const;
 
-    UFUNCTION()    
+    UFUNCTION()
     void OnRep_FireResistance(const FGameplayAttributeData& OldFireResistance) const;
-    UFUNCTION()    
+    UFUNCTION()
     void OnRep_LightningResistance(const FGameplayAttributeData& OldLightningResistance) const;
-    UFUNCTION()    
+    UFUNCTION()
     void OnRep_ArcaneResistance(const FGameplayAttributeData& OldArcaneResistance) const;
-    UFUNCTION()    
+    UFUNCTION()
     void OnRep_PhysicalResistance(const FGameplayAttributeData& OldPhysicalResistance) const;
-    
+
 private:
+    void HandleIncomingDamage(const FEffectProperties& Props);
+    void HandleIncomingXP(const FEffectProperties& Props);
+    void Debuff(const FEffectProperties& Props);
+
     void SetEffectProperties(const struct FGameplayEffectModCallbackData& Data, FEffectProperties& Props) const;
-    void ShowFloatingText(FEffectProperties& Props, float Damage, bool bBlockedHit, bool bCriticalHit) const;
+    void ShowFloatingText(const FEffectProperties& Props, float Damage, bool bBlockedHit, bool bCriticalHit) const;
     void SendXPEvent(const FEffectProperties& Props);
 
     bool bTopOffHealth = false;
