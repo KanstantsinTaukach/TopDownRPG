@@ -4,7 +4,8 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "GameFramework/Character.h"
 #include "GameplayEffectExtension.h"
-#include "TDRPGAbilitySystemLibrary.h"
+#include "AbilitySystem/TDRPGAbilitySystemLibrary.h"
+#include "TDRPGAbilityTypes.h"
 #include "Interaction/TDRPGCombatInterface.h"
 #include "Interaction/TDRPGPlayerInterface.h"
 #include "Net/UnrealNetwork.h"
@@ -86,6 +87,8 @@ void UTDRPGAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffectM
 
     FEffectProperties Props;
     SetEffectProperties(Data, Props);
+
+    if (Props.TargetCharacter->Implements<UTDRPGCombatInterface>() && ITDRPGCombatInterface::Execute_IsDead(Props.TargetCharacter)) return;
 
     if (Data.EvaluatedData.Attribute == GetHealthAttribute())
     {
@@ -183,7 +186,44 @@ void UTDRPGAttributeSet::HandleIncomingXP(const FEffectProperties& Props)
 
 void UTDRPGAttributeSet::Debuff(const FEffectProperties& Props)
 {
-    //
+    const FTDRPGGameplayTags& GameplayTags = FTDRPGGameplayTags::Get();
+
+    FGameplayEffectContextHandle EffectContext = Props.SourceASC->MakeEffectContext();
+    EffectContext.AddSourceObject(Props.SourceAvatarActor);
+
+    const FGameplayTag DamageType = UTDRPGAbilitySystemLibrary::GetDamageType(Props.EffectContextHandle);
+    const float DebuffDamage = UTDRPGAbilitySystemLibrary::GetDebuffDamage(Props.EffectContextHandle);
+    const float DebuffDuration = UTDRPGAbilitySystemLibrary::GetDebuffDuration(Props.EffectContextHandle);
+    const float DebuffFrequency = UTDRPGAbilitySystemLibrary::GetDebuffFrequency(Props.EffectContextHandle);
+
+    FString DebuffName = FString::Printf(TEXT("DynamicDebuff_%s"), *DamageType.ToString());
+    UGameplayEffect* Effect = NewObject<UGameplayEffect>(GetTransientPackage(), FName(DebuffName));
+
+    Effect->DurationPolicy = EGameplayEffectDurationType::HasDuration;
+    Effect->DurationMagnitude = FScalableFloat(DebuffDuration);
+    Effect->Period = DebuffFrequency;
+
+    Effect->InheritableOwnedTagsContainer.AddTag(GameplayTags.DamageTypesToDebuffs[DamageType]);
+
+    Effect->StackingType = EGameplayEffectStackingType::AggregateBySource;
+    Effect->StackLimitCount = 1;
+
+    const int32 Index = Effect->Modifiers.Num();
+    Effect->Modifiers.Add(FGameplayModifierInfo());
+    FGameplayModifierInfo& ModifierInfo = Effect->Modifiers[Index];
+
+    ModifierInfo.ModifierMagnitude = FScalableFloat(DebuffDamage);
+    ModifierInfo.ModifierOp = EGameplayModOp::Additive;
+    ModifierInfo.Attribute = UTDRPGAttributeSet::GetIncomingDamageAttribute();
+
+    if (FGameplayEffectSpec* MutableSpec = new FGameplayEffectSpec(Effect, EffectContext, 1.0f))
+    {
+        FTDRPGGameplayEffectContext* TDRPGContext = static_cast<FTDRPGGameplayEffectContext*>(MutableSpec->GetContext().Get());
+        TSharedPtr<FGameplayTag> DebuffDamageType = MakeShareable(new FGameplayTag(DamageType));
+        TDRPGContext->SetDamageType(DebuffDamageType);
+
+        Props.TargetASC->ApplyGameplayEffectSpecToSelf(*MutableSpec);
+    }
 }
 
 void UTDRPGAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue)
