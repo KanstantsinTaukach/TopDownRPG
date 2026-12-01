@@ -14,26 +14,27 @@ public class TopDownRPG : ModuleRules
 		
 		PublicIncludePaths.AddRange(new string[]
 		{
-			"TopDownRPG/Public/Player",
-			"TopDownRPG/Public/Character",
-			"TopDownRPG/Public/Game",
-			"TopDownRPG/Public/Interaction",
 			"TopDownRPG/Public/AbilitySystem",
 			"TopDownRPG/Public/AbilitySystem/Abilities",
 			"TopDownRPG/Public/AbilitySystem/AbilityTasks",
 			"TopDownRPG/Public/AbilitySystem/AsyncTasks",
 			"TopDownRPG/Public/AbilitySystem/Data",
-			"TopDownRPG/Public/AbilitySystem/MMC",
+			"TopDownRPG/Public/AbilitySystem/Debuff",
 			"TopDownRPG/Public/AbilitySystem/ExecCalc",
+			"TopDownRPG/Public/AbilitySystem/MMC",
 			"TopDownRPG/Public/Actor",
-			"TopDownRPG/Public/UI",
-			"TopDownRPG/Public/UI/Widget",
-			"TopDownRPG/Public/UI/WidgetController",
-			"TopDownRPG/Public/UI/HUD",
-			"TopDownRPG/Public/Input",
 			"TopDownRPG/Public/AI",
 			"TopDownRPG/Public/AI/Service",
-			"TopDownRPG/Public/AI/Task"
+			"TopDownRPG/Public/AI/Task",
+			"TopDownRPG/Public/Character",
+			"TopDownRPG/Public/Game",
+			"TopDownRPG/Public/Input",
+			"TopDownRPG/Public/Interaction",
+			"TopDownRPG/Public/Player",
+			"TopDownRPG/Public/UI",
+			"TopDownRPG/Public/UI/HUD",
+			"TopDownRPG/Public/UI/Widget",
+			"TopDownRPG/Public/UI/WidgetController"
 		});
 
 		// Uncomment if you are using Slate UI

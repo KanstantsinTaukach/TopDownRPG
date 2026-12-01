@@ -10,6 +10,10 @@
 
 class UAnimMontage;
 class UNiagaraSystem;
+class UAbilitySystemComponent;
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnASCRegistered, UAbilitySystemComponent*);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnDeath, AActor*, DeadActor);
 
 USTRUCT(BlueprintType)
 struct FTaggedMontage
@@ -21,7 +25,7 @@ struct FTaggedMontage
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
     FGameplayTag MontageTag;
-    
+
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
     FGameplayTag SocketTag;
 
@@ -32,12 +36,12 @@ struct FTaggedMontage
 UINTERFACE(MinimalAPI, BlueprintType)
 class UTDRPGCombatInterface : public UInterface
 {
-	GENERATED_BODY()
+    GENERATED_BODY()
 };
 
 class TOPDOWNRPG_API ITDRPGCombatInterface
 {
-	GENERATED_BODY()
+    GENERATED_BODY()
 
 public:
     UFUNCTION(BlueprintNativeEvent)
@@ -77,4 +81,7 @@ public:
 
     UFUNCTION(BlueprintNativeEvent, BlueprintCallable)
     ECharacterClass GetCharacterClass();
+
+    virtual FOnASCRegistered GetOnASCRegisteredDelegate() = 0;
+    virtual FOnDeath GetOnDeathDelegate() = 0;
 };

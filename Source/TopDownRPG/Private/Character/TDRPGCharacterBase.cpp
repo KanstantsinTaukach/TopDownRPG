@@ -2,6 +2,7 @@
 
 #include "Character/TDRPGCharacterBase.h"
 #include "AbilitySystemComponent.h"
+#include "DebuffNiagaraComponent.h"
 #include "AbilitySystem/TDRPGAbilitySystemComponent.h"
 #include "TDRPGGameplayTags.h"
 #include "Components/CapsuleComponent.h"
@@ -12,13 +13,17 @@ ATDRPGCharacterBase::ATDRPGCharacterBase()
 {
     PrimaryActorTick.bCanEverTick = false;
 
+    BurnDebuffComponent = CreateDefaultSubobject<UDebuffNiagaraComponent>("BurnDebuffComponent");
+    BurnDebuffComponent->SetupAttachment(GetRootComponent());
+    BurnDebuffComponent->DebuffTag = FTDRPGGameplayTags::Get().Debuff_Burn;
+
     GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
     GetCapsuleComponent()->SetGenerateOverlapEvents(false);
-    
+
     GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
     GetMesh()->SetCollisionResponseToChannel(ECC_Projectile, ECR_Overlap);
     GetMesh()->SetGenerateOverlapEvents(true);
-    
+
     WeaponSkeletalMesh = CreateDefaultSubobject<USkeletalMeshComponent>("WeaponSkeletalMesh");
     WeaponSkeletalMesh->SetupAttachment(GetMesh(), FName("WeaponHandSocket"));
     WeaponSkeletalMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -29,27 +34,24 @@ void ATDRPGCharacterBase::BeginPlay()
     Super::BeginPlay();
 }
 
-void ATDRPGCharacterBase::InitAbilityActorInfo()
-{
-    
-}
+void ATDRPGCharacterBase::InitAbilityActorInfo() {}
 
 FVector ATDRPGCharacterBase::GetCombatSocketLocation_Implementation(const FGameplayTag& SocketTag) const
 {
     const FTDRPGGameplayTags& GameplayTags = FTDRPGGameplayTags::Get();
-    if(SocketTag.MatchesTagExact(GameplayTags.CombatSocket_Weapon) && IsValid(WeaponSkeletalMesh))
+    if (SocketTag.MatchesTagExact(GameplayTags.CombatSocket_Weapon) && IsValid(WeaponSkeletalMesh))
     {
         return WeaponSkeletalMesh->GetSocketLocation(WeaponTipSocketName);
     }
-    if(SocketTag.MatchesTagExact(GameplayTags.CombatSocket_LeftHand))
+    if (SocketTag.MatchesTagExact(GameplayTags.CombatSocket_LeftHand))
     {
         return GetMesh()->GetSocketLocation(LeftHandSocketName);
     }
-    if(SocketTag.MatchesTagExact(GameplayTags.CombatSocket_RightHand))
+    if (SocketTag.MatchesTagExact(GameplayTags.CombatSocket_RightHand))
     {
         return GetMesh()->GetSocketLocation(RightHandSocketName);
     }
-    if(SocketTag.MatchesTagExact(GameplayTags.CombatSocket_Tail))
+    if (SocketTag.MatchesTagExact(GameplayTags.CombatSocket_Tail))
     {
         return GetMesh()->GetSocketLocation(TailSocketName);
     }
@@ -65,11 +67,11 @@ void ATDRPGCharacterBase::Die()
 
 void ATDRPGCharacterBase::MulticastHandleDeath_Implementation()
 {
-    if(DeathSound)
+    if (DeathSound)
     {
         UGameplayStatics::PlaySoundAtLocation(this, DeathSound, GetActorLocation(), GetActorRotation());
     }
-    
+
     WeaponSkeletalMesh->SetSimulatePhysics(true);
     WeaponSkeletalMesh->SetEnableGravity(true);
     WeaponSkeletalMesh->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
@@ -83,6 +85,9 @@ void ATDRPGCharacterBase::MulticastHandleDeath_Implementation()
 
     Dissolve();
     bDead = true;
+
+    OnDeath.Broadcast(this);
+    //    BurnDebuffComponent->Deactivate();
 }
 
 bool ATDRPGCharacterBase::IsDead_Implementation() const
@@ -97,14 +102,24 @@ AActor* ATDRPGCharacterBase::GetAvatar_Implementation()
 
 FTaggedMontage ATDRPGCharacterBase::GetTaggedMontageByTag_Implementation(const FGameplayTag& MontageTag)
 {
-    for(FTaggedMontage TaggedMontage : AttackMontages)
+    for (FTaggedMontage TaggedMontage : AttackMontages)
     {
-        if(TaggedMontage.MontageTag == MontageTag)
+        if (TaggedMontage.MontageTag == MontageTag)
         {
             return TaggedMontage;
         }
-    } 
+    }
     return FTaggedMontage();
+}
+
+FOnASCRegistered ATDRPGCharacterBase::GetOnASCRegisteredDelegate()
+{
+    return OnASCRegistered;
+}
+
+FOnDeath ATDRPGCharacterBase::GetOnDeathDelegate()
+{
+    return OnDeath;
 }
 
 void ATDRPGCharacterBase::ApplyEffectToSelf(TSubclassOf<UGameplayEffect> GameplayEffectClass, float Level) const
@@ -126,7 +141,7 @@ void ATDRPGCharacterBase::InitializeDefaultAttributes() const
 
 void ATDRPGCharacterBase::AddCharacterAbilities()
 {
-    if(!HasAuthority()) return;
+    if (!HasAuthority()) return;
 
     UTDRPGAbilitySystemComponent* TDRPGASC = Cast<UTDRPGAbilitySystemComponent>(AbilitySystemComponent);
     TDRPGASC->AddCharacterAbilities(StartupAbilities);
@@ -135,13 +150,13 @@ void ATDRPGCharacterBase::AddCharacterAbilities()
 
 void ATDRPGCharacterBase::Dissolve()
 {
-    if(MeshDissolveMaterialInstance)
+    if (MeshDissolveMaterialInstance)
     {
         UMaterialInstanceDynamic* MeshDynamicMaterialInstance = UMaterialInstanceDynamic::Create(MeshDissolveMaterialInstance, this);
         GetMesh()->SetMaterial(0, MeshDynamicMaterialInstance);
         StartMeshDissolveTimeline(MeshDynamicMaterialInstance);
     }
-    if(WeaponDissolveMaterialInstance)
+    if (WeaponDissolveMaterialInstance)
     {
         UMaterialInstanceDynamic* WeaponDynamicMaterialInstance = UMaterialInstanceDynamic::Create(WeaponDissolveMaterialInstance, this);
         WeaponSkeletalMesh->SetMaterial(0, WeaponDynamicMaterialInstance);

@@ -9,6 +9,7 @@
 #include "GameFramework/Character.h"
 #include "TDRPGCharacterBase.generated.h"
 
+class UDebuffNiagaraComponent;
 class UNiagaraSystem;
 class UGameplayAbility;
 class UGameplayEffect;
@@ -23,59 +24,67 @@ class TOPDOWNRPG_API ATDRPGCharacterBase : public ACharacter, public IAbilitySys
 
 public:
     ATDRPGCharacterBase();
-    
+
     virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override { return AbilitySystemComponent; };
     UAttributeSet* GetAttributeSet() const { return AttributeSet; };
 
     /** Combat Interface */
-    
-    virtual  UAnimMontage* GetHitReactMontage_Implementation() const override { return HitReactMontage; };
+
+    virtual UAnimMontage* GetHitReactMontage_Implementation() const override { return HitReactMontage; };
     virtual TArray<FTaggedMontage> GetAttackMontages_Implementation() const override { return AttackMontages; };
 
     virtual UNiagaraSystem* GetBloodEffect_Implementation() override { return BloodEffect; };
-    
+
     virtual int32 GetMinionCount_Implementation() const override { return MinionCount; };
     virtual void AddMinionCount_Implementation(int32 Amount) override { MinionCount += Amount; };
 
     virtual ECharacterClass GetCharacterClass_Implementation() { return CharacterClass; };
 
     virtual FVector GetCombatSocketLocation_Implementation(const FGameplayTag& SocketTag) const override;
-    
-    virtual void Die() override;        
+
+    virtual void Die() override;
     virtual bool IsDead_Implementation() const override;
-    
-    virtual AActor* GetAvatar_Implementation() override;   
+
+    virtual AActor* GetAvatar_Implementation() override;
 
     virtual FTaggedMontage GetTaggedMontageByTag_Implementation(const FGameplayTag& MontageTag) override;
-        
+
+    virtual FOnASCRegistered GetOnASCRegisteredDelegate() override;
+
+    virtual FOnDeath GetOnDeathDelegate() override;
     /** end Combat Interface */
 
-    UFUNCTION(NetMulticast, Reliable)
-    virtual void MulticastHandleDeath();
-    
+    FOnASCRegistered OnASCRegistered;
+    FOnDeath OnDeath;
+
+    UFUNCTION(NetMulticast, Reliable) virtual void MulticastHandleDeath();
+
 protected:
     virtual void BeginPlay() override;
 
     virtual void InitAbilityActorInfo();
-    
+
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "CharacterClassDefaults")
     ECharacterClass CharacterClass = ECharacterClass::Warrior;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
     TObjectPtr<USkeletalMeshComponent> WeaponSkeletalMesh;
 
+    UPROPERTY(VisibleAnywhere)
+    TObjectPtr<UDebuffNiagaraComponent> BurnDebuffComponent;
+
     UPROPERTY(EditAnywhere, Category = "Combat")
     FName WeaponTipSocketName;
 
     UPROPERTY(EditAnywhere, Category = "Combat")
     FName LeftHandSocketName;
-    
+
     UPROPERTY(EditAnywhere, Category = "Combat")
     FName RightHandSocketName;
 
     UPROPERTY(EditAnywhere, Category = "Combat")
     FName TailSocketName;
-    
+
     UPROPERTY(EditAnywhere, Category = "Combat")
     TArray<FTaggedMontage> AttackMontages;
 
@@ -104,7 +113,7 @@ protected:
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
     TObjectPtr<UMaterialInstance> MeshDissolveMaterialInstance;
-    
+
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
     TObjectPtr<UMaterialInstance> WeaponDissolveMaterialInstance;
 
@@ -125,16 +134,15 @@ protected:
     /* Minions */
 
     int32 MinionCount = 0;
-    
+
 private:
-    UPROPERTY(EditAnywhere, Category = "Abilities")
-    TArray<TSubclassOf<UGameplayAbility>>StartupAbilities;
+    UPROPERTY(EditAnywhere, Category = "Abilities") TArray<TSubclassOf<UGameplayAbility>> StartupAbilities;
 
     UPROPERTY(EditAnywhere, Category = "Abilities")
-    TArray<TSubclassOf<UGameplayAbility>>StartupPassiveAbilities;
+    TArray<TSubclassOf<UGameplayAbility>> StartupPassiveAbilities;
 
     UPROPERTY(EditAnywhere, Category = "Combat")
     TObjectPtr<UAnimMontage> HitReactMontage;
-    
+
     bool bDead = false;
 };

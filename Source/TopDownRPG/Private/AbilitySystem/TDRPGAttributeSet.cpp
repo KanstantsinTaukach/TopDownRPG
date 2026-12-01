@@ -10,6 +10,7 @@
 #include "Interaction/TDRPGPlayerInterface.h"
 #include "Net/UnrealNetwork.h"
 #include "TDRPGGameplayTags.h"
+#include "GameplayEffectComponents/TargetTagsGameplayEffectComponent.h"
 #include "Player/TDRPGPlayerController.h"
 
 UTDRPGAttributeSet::UTDRPGAttributeSet()
@@ -203,7 +204,10 @@ void UTDRPGAttributeSet::Debuff(const FEffectProperties& Props)
     Effect->DurationMagnitude = FScalableFloat(DebuffDuration);
     Effect->Period = DebuffFrequency;
 
-    Effect->InheritableOwnedTagsContainer.AddTag(GameplayTags.DamageTypesToDebuffs[DamageType]);
+    UTargetTagsGameplayEffectComponent& AssetTagsComponent = Effect->FindOrAddComponent<UTargetTagsGameplayEffectComponent>();
+    FInheritedTagContainer InheritedTagContainer = FInheritedTagContainer();
+    InheritedTagContainer.Added.AddTag(GameplayTags.DamageTypesToDebuffs[DamageType]);
+    AssetTagsComponent.SetAndApplyTargetTagChanges(InheritedTagContainer);
 
     Effect->StackingType = EGameplayEffectStackingType::AggregateBySource;
     Effect->StackLimitCount = 1;

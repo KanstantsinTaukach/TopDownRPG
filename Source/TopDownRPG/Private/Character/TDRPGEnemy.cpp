@@ -25,7 +25,7 @@ ATDRPGEnemy::ATDRPGEnemy()
     bUseControllerRotationRoll = false;
     bUseControllerRotationYaw = false;
     GetCharacterMovement()->bUseControllerDesiredRotation = true;
-    
+
     AttributeSet = CreateDefaultSubobject<UTDRPGAttributeSet>("AttributeSet");
 
     HealthBar = CreateDefaultSubobject<UWidgetComponent>("HealthBar");
@@ -36,8 +36,8 @@ void ATDRPGEnemy::PossessedBy(AController* NewController)
 {
     Super::PossessedBy(NewController);
 
-    if(!HasAuthority()) return;
-    
+    if (!HasAuthority()) return;
+
     TDRPGAIController = Cast<ATDRPGAIController>(NewController);
     TDRPGAIController->GetBlackboardComponent()->InitializeBlackboard(*BehaviorTree->BlackboardAsset);
     TDRPGAIController->RunBehaviorTree(BehaviorTree);
@@ -51,39 +51,31 @@ void ATDRPGEnemy::BeginPlay()
     Super::BeginPlay();
 
     GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed;
-    
+
     InitAbilityActorInfo();
-    if(HasAuthority())
+    if (HasAuthority())
     {
         UTDRPGAbilitySystemLibrary::GiveStartupAbilities(this, AbilitySystemComponent, CharacterClass);
-    }    
+    }
 
     if (UTDRPGUserWidget* TDRPGUserWidget = Cast<UTDRPGUserWidget>(HealthBar->GetUserWidgetObject()))
     {
         TDRPGUserWidget->SetWidgetController(this);
-    }   
-    
-    if(const UTDRPGAttributeSet* TDRPGAttributeSet = Cast<UTDRPGAttributeSet>(AttributeSet))
+    }
+
+    if (const UTDRPGAttributeSet* TDRPGAttributeSet = Cast<UTDRPGAttributeSet>(AttributeSet))
     {
-        AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(TDRPGAttributeSet->GetHealthAttribute()).AddLambda(
-    [this](const FOnAttributeChangeData& Data)
-        {
-            OnHealthChanged.Broadcast(Data.NewValue);
-        });
-        AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(TDRPGAttributeSet->GetMaxHealthAttribute()).AddLambda(
-    [this](const FOnAttributeChangeData& Data)
-        {
-            OnMaxHealthChanged.Broadcast(Data.NewValue);
-        });
-        
-        AbilitySystemComponent->RegisterGameplayTagEvent(FTDRPGGameplayTags::Get().Effects_HitReact, EGameplayTagEventType::NewOrRemoved).AddUObject(
-            this,
-            &ThisClass::HitReactTagChanged
-        );
+        AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(TDRPGAttributeSet->GetHealthAttribute())
+            .AddLambda([this](const FOnAttributeChangeData& Data) { OnHealthChanged.Broadcast(Data.NewValue); });
+        AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(TDRPGAttributeSet->GetMaxHealthAttribute())
+            .AddLambda([this](const FOnAttributeChangeData& Data) { OnMaxHealthChanged.Broadcast(Data.NewValue); });
+
+        AbilitySystemComponent->RegisterGameplayTagEvent(FTDRPGGameplayTags::Get().Effects_HitReact, EGameplayTagEventType::NewOrRemoved)
+            .AddUObject(this, &ThisClass::HitReactTagChanged);
 
         OnHealthChanged.Broadcast(TDRPGAttributeSet->GetHealth());
         OnMaxHealthChanged.Broadcast(TDRPGAttributeSet->GetMaxHealth());
-    }    
+    }
 }
 
 void ATDRPGEnemy::InitAbilityActorInfo()
@@ -91,10 +83,12 @@ void ATDRPGEnemy::InitAbilityActorInfo()
     AbilitySystemComponent->InitAbilityActorInfo(this, this);
     Cast<UTDRPGAbilitySystemComponent>(AbilitySystemComponent)->AbilityActorInfoSet();
 
-    if(HasAuthority())
+    if (HasAuthority())
     {
         InitializeDefaultAttributes();
     }
+
+    OnASCRegistered.Broadcast(AbilitySystemComponent);
 }
 
 void ATDRPGEnemy::InitializeDefaultAttributes() const
@@ -106,7 +100,7 @@ void ATDRPGEnemy::Die()
 {
     SetLifeSpan(LifeSpan);
 
-    if(TDRPGAIController)
+    if (TDRPGAIController)
     {
         TDRPGAIController->GetBlackboardComponent()->SetValueAsBool(FName("Dead"), true);
     }
@@ -118,10 +112,10 @@ void ATDRPGEnemy::HitReactTagChanged(const FGameplayTag CallbackTag, int32 NewCo
 {
     bHitReacting = NewCount > 0;
     GetCharacterMovement()->MaxWalkSpeed = bHitReacting ? 0.0f : BaseWalkSpeed;
-    if(TDRPGAIController && TDRPGAIController->GetBlackboardComponent())
+    if (TDRPGAIController && TDRPGAIController->GetBlackboardComponent())
     {
         TDRPGAIController->GetBlackboardComponent()->SetValueAsBool(FName("HitReacting"), bHitReacting);
-    }    
+    }
 }
 
 void ATDRPGEnemy::HighlightActor()

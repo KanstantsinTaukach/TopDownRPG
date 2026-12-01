@@ -15,12 +15,12 @@
 ATDRPGCharacter::ATDRPGCharacter()
 {
     PrimaryActorTick.bCanEverTick = false;
-    
+
     SpringArmComponent = CreateDefaultSubobject<USpringArmComponent>("SpringArmComponent");
     SpringArmComponent->SetupAttachment(GetRootComponent());
     SpringArmComponent->SetUsingAbsoluteRotation(true);
     SpringArmComponent->bDoCollisionTest = false;
-    
+
     CameraComponent = CreateDefaultSubobject<UCameraComponent>("CameraComponent");
     CameraComponent->SetupAttachment(SpringArmComponent, USpringArmComponent::SocketName);
     CameraComponent->bUsePawnControlRotation = false;
@@ -64,13 +64,14 @@ void ATDRPGCharacter::InitAbilityActorInfo()
     check(TDRPGPlayerState);
     TDRPGPlayerState->GetAbilitySystemComponent()->InitAbilityActorInfo(TDRPGPlayerState, this);
     Cast<UTDRPGAbilitySystemComponent>(TDRPGPlayerState->GetAbilitySystemComponent())->AbilityActorInfoSet();
-    
+
     AbilitySystemComponent = TDRPGPlayerState->GetAbilitySystemComponent();
     AttributeSet = TDRPGPlayerState->GetAttributeSet();
-    
-    if(ATDRPGPlayerController* TDRPGPlayerController = Cast<ATDRPGPlayerController>(GetController()))
-    {        
-        if(ATDRPGHUD* TDRPGHUD = Cast<ATDRPGHUD>(TDRPGPlayerController->GetHUD()))
+    OnASCRegistered.Broadcast(AbilitySystemComponent);
+
+    if (ATDRPGPlayerController* TDRPGPlayerController = Cast<ATDRPGPlayerController>(GetController()))
+    {
+        if (ATDRPGHUD* TDRPGHUD = Cast<ATDRPGHUD>(TDRPGPlayerController->GetHUD()))
         {
             TDRPGHUD->InitOverlay(TDRPGPlayerController, TDRPGPlayerState, AbilitySystemComponent, AttributeSet);
         }
@@ -135,7 +136,7 @@ void ATDRPGCharacter::LevelUp_Implementation()
 
 void ATDRPGCharacter::MulticastLevelUpParticles_Implementation() const
 {
-    if(IsValid(LevelUpNiagaraComponent))
+    if (IsValid(LevelUpNiagaraComponent))
     {
         const FVector CameraLocation = CameraComponent->GetComponentLocation();
         const FVector NiagaraSystemLocation = LevelUpNiagaraComponent->GetComponentLocation();
@@ -149,7 +150,7 @@ int32 ATDRPGCharacter::FindLevelForXP_Implementation(int32 InXP) const
 {
     const ATDRPGPlayerState* TDRPGPlayerState = GetPlayerState<ATDRPGPlayerState>();
     check(TDRPGPlayerState);
-    return TDRPGPlayerState->LevelUpInfo->FindLevelForXP(InXP);    
+    return TDRPGPlayerState->LevelUpInfo->FindLevelForXP(InXP);
 }
 
 void ATDRPGCharacter::AddToPlayerLevel_Implementation(int32 InPlayerLevel)
@@ -158,7 +159,7 @@ void ATDRPGCharacter::AddToPlayerLevel_Implementation(int32 InPlayerLevel)
     check(TDRPGPlayerState);
     TDRPGPlayerState->AddToLevel(InPlayerLevel);
 
-    if(UTDRPGAbilitySystemComponent* TDRPGASC = Cast<UTDRPGAbilitySystemComponent>(GetAbilitySystemComponent()))
+    if (UTDRPGAbilitySystemComponent* TDRPGASC = Cast<UTDRPGAbilitySystemComponent>(GetAbilitySystemComponent()))
     {
         TDRPGASC->UpdateAbilityStatuses(TDRPGPlayerState->GetPlayerLevel());
     }
