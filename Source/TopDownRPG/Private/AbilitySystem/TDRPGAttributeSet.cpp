@@ -122,6 +122,8 @@ void UTDRPGAttributeSet::HandleIncomingDamage(const FEffectProperties& Props)
 
         if (bFatal)
         {
+            // TODO: Use Death Impulse!
+
             ITDRPGCombatInterface* CombatInterface = Cast<ITDRPGCombatInterface>(Props.TargetAvatarActor);
             if (CombatInterface)
             {
@@ -158,8 +160,7 @@ void UTDRPGAttributeSet::HandleIncomingXP(const FEffectProperties& Props)
         const int32 CurrentLevel = ITDRPGCombatInterface::Execute_GetPlayerLevel(Props.SourceCharacter);
         const int32 CurrentXP = ITDRPGPlayerInterface::Execute_GetXP(Props.SourceCharacter);
 
-        const int32 NewLevel =
-            ITDRPGPlayerInterface::Execute_FindLevelForXP(Props.SourceCharacter, CurrentXP + static_cast<int32>(LocalIncomingXP));
+        const int32 NewLevel = ITDRPGPlayerInterface::Execute_FindLevelForXP(Props.SourceCharacter, CurrentXP + static_cast<int32>(LocalIncomingXP));
         const int32 NumLevelUps = NewLevel - CurrentLevel;
         if (NumLevelUps > 0)
         {

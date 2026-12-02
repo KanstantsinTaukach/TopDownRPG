@@ -13,7 +13,7 @@
 
 ATDRPGProjectile::ATDRPGProjectile()
 {
-	PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = false;
     bReplicates = true;
 
     SphereComponent = CreateDefaultSubobject<USphereComponent>("Sphere");
@@ -33,7 +33,7 @@ ATDRPGProjectile::ATDRPGProjectile()
 
 void ATDRPGProjectile::BeginPlay()
 {
-	Super::BeginPlay();
+    Super::BeginPlay();
     SetLifeSpan(LifeSpan);
 
     LoopingSoundComponent = UGameplayStatics::SpawnSoundAttached(LoopingSound, GetRootComponent());
@@ -43,7 +43,7 @@ void ATDRPGProjectile::BeginPlay()
 
 void ATDRPGProjectile::Destroyed()
 {
-    if(!bHit && !HasAuthority()) OnHit();    
+    if (!bHit && !HasAuthority()) OnHit();
     Super::Destroyed();
 }
 
@@ -51,26 +51,29 @@ void ATDRPGProjectile::OnSphereOverlap(UPrimitiveComponent* OverlappedComponent,
     int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
     AActor* SourceAvatarActor = DamageEffectParams.SourceAbilitySystemComponent->GetAvatarActor();
-    if(SourceAvatarActor == OtherActor) return;    
-    if(!UTDRPGAbilitySystemLibrary::IsNotFriend(SourceAvatarActor, OtherActor)) return;    
-    if(!bHit) OnHit();
+    if (SourceAvatarActor == OtherActor) return;
+    if (!UTDRPGAbilitySystemLibrary::IsNotFriend(SourceAvatarActor, OtherActor)) return;
+    if (!bHit) OnHit();
 
-    if(HasAuthority())
+    if (HasAuthority())
     {
-        if(UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(OtherActor))
+        if (UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(OtherActor))
         {
+            const FVector DeathImpulse = GetActorForwardVector() * DamageEffectParams.DeathImpulseMagnitude;
+            DamageEffectParams.DeathImpulse = DeathImpulse;
             DamageEffectParams.TargetAbilitySystemComponent = TargetASC;
             UTDRPGAbilitySystemLibrary::ApplyDamageEffect(DamageEffectParams);
-        }        
+        }
         Destroy();
     }
-    else bHit = true;
+    else
+        bHit = true;
 }
 
 void ATDRPGProjectile::OnHit()
 {
     UGameplayStatics::PlaySoundAtLocation(this, ImpactSound, GetActorLocation(), FRotator::ZeroRotator);
     UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, ImpactEffect, GetActorLocation());
-    if(LoopingSoundComponent) LoopingSoundComponent->Stop();
+    if (LoopingSoundComponent) LoopingSoundComponent->Stop();
     bHit = true;
 }

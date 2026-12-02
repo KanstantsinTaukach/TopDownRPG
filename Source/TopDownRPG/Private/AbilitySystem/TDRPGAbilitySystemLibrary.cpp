@@ -92,13 +92,11 @@ void UTDRPGAbilitySystemLibrary::InitializeDefaultAttributes(
         ASC->MakeOutgoingSpec(CharacterClassInfo->SecondaryAttributes, Level, EffectContextHandle);
     ASC->ApplyGameplayEffectSpecToSelf(*SecondaryAttributeSpecHandle.Data.Get());
 
-    const FGameplayEffectSpecHandle VitalAttributeSpecHandle =
-        ASC->MakeOutgoingSpec(CharacterClassInfo->VitalAttributes, Level, EffectContextHandle);
+    const FGameplayEffectSpecHandle VitalAttributeSpecHandle = ASC->MakeOutgoingSpec(CharacterClassInfo->VitalAttributes, Level, EffectContextHandle);
     ASC->ApplyGameplayEffectSpecToSelf(*VitalAttributeSpecHandle.Data.Get());
 }
 
-void UTDRPGAbilitySystemLibrary::GiveStartupAbilities(
-    const UObject* WorldContextObject, UAbilitySystemComponent* ASC, ECharacterClass CharacterClass)
+void UTDRPGAbilitySystemLibrary::GiveStartupAbilities(const UObject* WorldContextObject, UAbilitySystemComponent* ASC, ECharacterClass CharacterClass)
 {
     UCharacterClassInfo* CharacterClassInfo = GetCharacterClassInfo(WorldContextObject);
     if (CharacterClassInfo == nullptr) return;
@@ -121,8 +119,7 @@ void UTDRPGAbilitySystemLibrary::GiveStartupAbilities(
     }
 }
 
-int32 UTDRPGAbilitySystemLibrary::GetXPRewardForClassAndLevel(
-    const UObject* WorldContextObject, ECharacterClass CharacterClass, int32 CharacterLevel)
+int32 UTDRPGAbilitySystemLibrary::GetXPRewardForClassAndLevel(const UObject* WorldContextObject, ECharacterClass CharacterClass, int32 CharacterLevel)
 {
     const UCharacterClassInfo* CharacterClassInfo = UTDRPGAbilitySystemLibrary::GetCharacterClassInfo(WorldContextObject);
     if (CharacterClassInfo == nullptr) return 0;
@@ -213,6 +210,15 @@ FGameplayTag UTDRPGAbilitySystemLibrary::GetDamageType(const FGameplayEffectCont
     return FGameplayTag();
 }
 
+FVector UTDRPGAbilitySystemLibrary::GetDeathImpulse(const FGameplayEffectContextHandle& EffectContextHandle)
+{
+    if (const FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<const FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    {
+        return TDRPGEffectContext->GetDeathImpulse();
+    }
+    return FVector::ZeroVector;
+}
+
 void UTDRPGAbilitySystemLibrary::SetIsBlockedHit(FGameplayEffectContextHandle& EffectContextHandle, bool bInIsBlockedHit)
 {
     if (FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
@@ -270,6 +276,14 @@ void UTDRPGAbilitySystemLibrary::SetDamageType(FGameplayEffectContextHandle& Eff
     }
 }
 
+void UTDRPGAbilitySystemLibrary::SetDeathImpulse(FGameplayEffectContextHandle& EffectContextHandle, const FVector& InImpulse)
+{
+    if (FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    {
+        TDRPGEffectContext->SetDeathImpulse(InImpulse);
+    }
+}
+
 void UTDRPGAbilitySystemLibrary::GetLivePlayersWithinRadius(const UObject* WorldContextObject, TArray<AActor*>& OutOverlappingActors,
     const TArray<AActor*>& ActorsToIgnore, float Radius, const FVector& SphereOrigin)
 {
@@ -280,8 +294,7 @@ void UTDRPGAbilitySystemLibrary::GetLivePlayersWithinRadius(const UObject* World
     {
         TArray<FOverlapResult> Overlaps;
         World->OverlapMultiByObjectType(Overlaps, SphereOrigin, FQuat::Identity,
-            FCollisionObjectQueryParams(FCollisionObjectQueryParams::InitType::AllDynamicObjects), FCollisionShape::MakeSphere(Radius),
-            SphereParams);
+            FCollisionObjectQueryParams(FCollisionObjectQueryParams::InitType::AllDynamicObjects), FCollisionShape::MakeSphere(Radius), SphereParams);
 
         for (FOverlapResult& Overlap : Overlaps)
         {
@@ -308,18 +321,15 @@ FGameplayEffectContextHandle UTDRPGAbilitySystemLibrary::ApplyDamageEffect(const
 
     FGameplayEffectContextHandle EffectContextHandle = DamageEffectParams.SourceAbilitySystemComponent->MakeEffectContext();
     EffectContextHandle.AddSourceObject(SourceAvatarActor);
+    SetDeathImpulse(EffectContextHandle, DamageEffectParams.DeathImpulse);
     const FGameplayEffectSpecHandle SpecHandle = DamageEffectParams.SourceAbilitySystemComponent->MakeOutgoingSpec(
         DamageEffectParams.DamageGameplayEffectClass, DamageEffectParams.AbilityLevel, EffectContextHandle);
 
     UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle, DamageEffectParams.DamageType, DamageEffectParams.BaseDamage);
-    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(
-        SpecHandle, GameplayTags.Debuff_Info_Chance, DamageEffectParams.DebuffChance);
-    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(
-        SpecHandle, GameplayTags.Debuff_Info_Damage, DamageEffectParams.DebuffDamage);
-    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(
-        SpecHandle, GameplayTags.Debuff_Info_Duration, DamageEffectParams.DebuffDuration);
-    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(
-        SpecHandle, GameplayTags.Debuff_Info_Frequency, DamageEffectParams.DebuffFrequency);
+    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle, GameplayTags.Debuff_Info_Chance, DamageEffectParams.DebuffChance);
+    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle, GameplayTags.Debuff_Info_Damage, DamageEffectParams.DebuffDamage);
+    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle, GameplayTags.Debuff_Info_Duration, DamageEffectParams.DebuffDuration);
+    UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle, GameplayTags.Debuff_Info_Frequency, DamageEffectParams.DebuffFrequency);
 
     DamageEffectParams.TargetAbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data);
     return EffectContextHandle;

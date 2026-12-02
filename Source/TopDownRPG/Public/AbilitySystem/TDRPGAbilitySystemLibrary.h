@@ -24,8 +24,7 @@ class TOPDOWNRPG_API UTDRPGAbilitySystemLibrary : public UBlueprintFunctionLibra
 
 public:
     UFUNCTION(BlueprintPure, Category = "TDRPGAbilitySystemLibrary|WidgetController", meta = (DefaultToSelf = "WorldContextObject"))
-    static bool MakeWidgetControllerParams(
-        const UObject* WorldContextObject, FWidgetControllerParams& OutWCParams, ATDRPGHUD*& OutTDRPGHUD);
+    static bool MakeWidgetControllerParams(const UObject* WorldContextObject, FWidgetControllerParams& OutWCParams, ATDRPGHUD*& OutTDRPGHUD);
 
     UFUNCTION(BlueprintPure, Category = "TDRPGAbilitySystemLibrary|WidgetController", meta = (DefaultToSelf = "WorldContextObject"))
     static UOverlayWidgetController* GetOverlayWidgetController(const UObject* WorldContextObject);
@@ -70,6 +69,9 @@ public:
     UFUNCTION(BlueprintPure, Category = "TDRPGAbilitySystemLibrary|GameplayEffects")
     static FGameplayTag GetDamageType(const FGameplayEffectContextHandle& EffectContextHandle);
 
+    UFUNCTION(BlueprintPure, Category = "TDRPGAbilitySystemLibrary|GameplayEffects")
+    static FVector GetDeathImpulse(const FGameplayEffectContextHandle& EffectContextHandle);
+
     UFUNCTION(BlueprintCallable, Category = "TDRPGAbilitySystemLibrary|GameplayEffects")
     static void SetIsBlockedHit(UPARAM(ref) FGameplayEffectContextHandle& EffectContextHandle, bool bInIsBlockedHit);
 
@@ -90,6 +92,9 @@ public:
 
     UFUNCTION(BlueprintCallable, Category = "TDRPGAbilitySystemLibrary|GameplayEffects")
     static void SetDamageType(UPARAM(ref) FGameplayEffectContextHandle& EffectContextHandle, const FGameplayTag& InDamageType);
+
+    UFUNCTION(BlueprintCallable, Category = "TDRPGAbilitySystemLibrary|GameplayEffects")
+    static void SetDeathImpulse(UPARAM(ref) FGameplayEffectContextHandle& EffectContextHandle, const FVector& InImpulse);
 
     UFUNCTION(BlueprintCallable, Category = "TDRPGAbilitySystemLibrary|GameplayMechanics")
     static void GetLivePlayersWithinRadius(const UObject* WorldContextObject, TArray<AActor*>& OutOverlappingActors,
