@@ -59,13 +59,13 @@ FVector ATDRPGCharacterBase::GetCombatSocketLocation_Implementation(const FGamep
     return FVector();
 }
 
-void ATDRPGCharacterBase::Die()
+void ATDRPGCharacterBase::Die(const FVector& DeathImpulse)
 {
     WeaponSkeletalMesh->DetachFromComponent(FDetachmentTransformRules(EDetachmentRule::KeepWorld, true));
-    MulticastHandleDeath();
+    MulticastHandleDeath(DeathImpulse);
 }
 
-void ATDRPGCharacterBase::MulticastHandleDeath_Implementation()
+void ATDRPGCharacterBase::MulticastHandleDeath_Implementation(const FVector& DeathImpulse)
 {
     if (DeathSound)
     {
@@ -75,11 +75,13 @@ void ATDRPGCharacterBase::MulticastHandleDeath_Implementation()
     WeaponSkeletalMesh->SetSimulatePhysics(true);
     WeaponSkeletalMesh->SetEnableGravity(true);
     WeaponSkeletalMesh->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
+    WeaponSkeletalMesh->AddImpulse(DeathImpulse * 0.1f, NAME_None, true);
 
     GetMesh()->SetSimulatePhysics(true);
     GetMesh()->SetEnableGravity(true);
     GetMesh()->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
     GetMesh()->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+    GetMesh()->AddImpulse(DeathImpulse, NAME_None, true);
 
     GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
@@ -87,7 +89,6 @@ void ATDRPGCharacterBase::MulticastHandleDeath_Implementation()
     bDead = true;
 
     OnDeath.Broadcast(this);
-    //    BurnDebuffComponent->Deactivate();
 }
 
 bool ATDRPGCharacterBase::IsDead_Implementation() const
@@ -112,12 +113,12 @@ FTaggedMontage ATDRPGCharacterBase::GetTaggedMontageByTag_Implementation(const F
     return FTaggedMontage();
 }
 
-FOnASCRegistered ATDRPGCharacterBase::GetOnASCRegisteredDelegate()
+FOnASCRegistered& ATDRPGCharacterBase::GetOnASCRegisteredDelegate()
 {
     return OnASCRegistered;
 }
 
-FOnDeath ATDRPGCharacterBase::GetOnDeathDelegate()
+FOnDeath& ATDRPGCharacterBase::GetOnDeathDelegate()
 {
     return OnDeath;
 }

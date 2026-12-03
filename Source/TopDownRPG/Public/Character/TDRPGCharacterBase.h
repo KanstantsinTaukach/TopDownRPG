@@ -42,22 +42,22 @@ public:
 
     virtual FVector GetCombatSocketLocation_Implementation(const FGameplayTag& SocketTag) const override;
 
-    virtual void Die() override;
+    virtual void Die(const FVector& DeathImpulse) override;
     virtual bool IsDead_Implementation() const override;
 
     virtual AActor* GetAvatar_Implementation() override;
 
     virtual FTaggedMontage GetTaggedMontageByTag_Implementation(const FGameplayTag& MontageTag) override;
 
-    virtual FOnASCRegistered GetOnASCRegisteredDelegate() override;
+    virtual FOnASCRegistered& GetOnASCRegisteredDelegate() override;
 
-    virtual FOnDeath GetOnDeathDelegate() override;
+    virtual FOnDeath& GetOnDeathDelegate() override;
     /** end Combat Interface */
 
     FOnASCRegistered OnASCRegistered;
     FOnDeath OnDeath;
 
-    UFUNCTION(NetMulticast, Reliable) virtual void MulticastHandleDeath();
+    UFUNCTION(NetMulticast, Reliable) virtual void MulticastHandleDeath(const FVector& DeathImpulse);
 
 protected:
     virtual void BeginPlay() override;

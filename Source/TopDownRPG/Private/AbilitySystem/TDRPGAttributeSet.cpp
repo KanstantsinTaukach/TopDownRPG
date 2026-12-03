@@ -122,12 +122,10 @@ void UTDRPGAttributeSet::HandleIncomingDamage(const FEffectProperties& Props)
 
         if (bFatal)
         {
-            // TODO: Use Death Impulse!
-
             ITDRPGCombatInterface* CombatInterface = Cast<ITDRPGCombatInterface>(Props.TargetAvatarActor);
             if (CombatInterface)
             {
-                CombatInterface->Die();
+                CombatInterface->Die(UTDRPGAbilitySystemLibrary::GetDeathImpulse(Props.EffectContextHandle));
             }
             SendXPEvent(Props);
         }

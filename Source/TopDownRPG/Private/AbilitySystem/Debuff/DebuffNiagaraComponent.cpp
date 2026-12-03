@@ -19,8 +19,7 @@ void UDebuffNiagaraComponent::BeginPlay()
     UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(GetOwner());
     if (ASC)
     {
-        ASC->RegisterGameplayTagEvent(DebuffTag, EGameplayTagEventType::NewOrRemoved)
-            .AddUObject(this, &UDebuffNiagaraComponent::DebuffTagChanged);
+        ASC->RegisterGameplayTagEvent(DebuffTag, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &UDebuffNiagaraComponent::DebuffTagChanged);
     }
     else if (CombatInterface)
     {
@@ -39,7 +38,10 @@ void UDebuffNiagaraComponent::BeginPlay()
 
 void UDebuffNiagaraComponent::DebuffTagChanged(const FGameplayTag CallbackTag, int32 NewCount)
 {
-    if (NewCount > 0)
+    const bool bOwnerValid = IsValid(GetOwner());
+    const bool bOwnerAlive = bOwnerValid && GetOwner()->Implements<UTDRPGCombatInterface>() && !ITDRPGCombatInterface::Execute_IsDead(GetOwner());
+
+    if (bOwnerAlive && NewCount > 0)
     {
         Activate();
     }

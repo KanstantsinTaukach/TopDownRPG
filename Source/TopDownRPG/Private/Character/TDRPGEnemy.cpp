@@ -96,7 +96,7 @@ void ATDRPGEnemy::InitializeDefaultAttributes() const
     UTDRPGAbilitySystemLibrary::InitializeDefaultAttributes(this, CharacterClass, Level, AbilitySystemComponent);
 }
 
-void ATDRPGEnemy::Die()
+void ATDRPGEnemy::Die(const FVector& DeathImpulse)
 {
     SetLifeSpan(LifeSpan);
 
@@ -105,7 +105,7 @@ void ATDRPGEnemy::Die()
         TDRPGAIController->GetBlackboardComponent()->SetValueAsBool(FName("Dead"), true);
     }
 
-    Super::Die();
+    Super::Die(DeathImpulse);
 }
 
 void ATDRPGEnemy::HitReactTagChanged(const FGameplayTag CallbackTag, int32 NewCount)
