@@ -72,6 +72,9 @@ public:
     UFUNCTION(BlueprintPure, Category = "TDRPGAbilitySystemLibrary|GameplayEffects")
     static FVector GetDeathImpulse(const FGameplayEffectContextHandle& EffectContextHandle);
 
+    UFUNCTION(BlueprintPure, Category = "TDRPGAbilitySystemLibrary|GameplayEffects")
+    static FVector GetKnockbackForce(const FGameplayEffectContextHandle& EffectContextHandle);
+
     UFUNCTION(BlueprintCallable, Category = "TDRPGAbilitySystemLibrary|GameplayEffects")
     static void SetIsBlockedHit(UPARAM(ref) FGameplayEffectContextHandle& EffectContextHandle, bool bInIsBlockedHit);
 
@@ -95,6 +98,9 @@ public:
 
     UFUNCTION(BlueprintCallable, Category = "TDRPGAbilitySystemLibrary|GameplayEffects")
     static void SetDeathImpulse(UPARAM(ref) FGameplayEffectContextHandle& EffectContextHandle, const FVector& InImpulse);
+
+    UFUNCTION(BlueprintCallable, Category = "TDRPGAbilitySystemLibrary|GameplayEffects")
+    static void SetKnockbackForce(UPARAM(ref) FGameplayEffectContextHandle& EffectContextHandle, const FVector& InForce);
 
     UFUNCTION(BlueprintCallable, Category = "TDRPGAbilitySystemLibrary|GameplayMechanics")
     static void GetLivePlayersWithinRadius(const UObject* WorldContextObject, TArray<AActor*>& OutOverlappingActors,

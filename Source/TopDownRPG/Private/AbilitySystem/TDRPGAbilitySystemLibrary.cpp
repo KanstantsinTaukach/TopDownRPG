@@ -219,6 +219,15 @@ FVector UTDRPGAbilitySystemLibrary::GetDeathImpulse(const FGameplayEffectContext
     return FVector::ZeroVector;
 }
 
+FVector UTDRPGAbilitySystemLibrary::GetKnockbackForce(const FGameplayEffectContextHandle& EffectContextHandle)
+{
+    if (const FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<const FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    {
+        return TDRPGEffectContext->GetKnockbackForce();
+    }
+    return FVector::ZeroVector;
+}
+
 void UTDRPGAbilitySystemLibrary::SetIsBlockedHit(FGameplayEffectContextHandle& EffectContextHandle, bool bInIsBlockedHit)
 {
     if (FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
@@ -284,6 +293,14 @@ void UTDRPGAbilitySystemLibrary::SetDeathImpulse(FGameplayEffectContextHandle& E
     }
 }
 
+void UTDRPGAbilitySystemLibrary::SetKnockbackForce(FGameplayEffectContextHandle& EffectContextHandle, const FVector& InForce)
+{
+    if (FTDRPGGameplayEffectContext* TDRPGEffectContext = static_cast<FTDRPGGameplayEffectContext*>(EffectContextHandle.Get()))
+    {
+        TDRPGEffectContext->SetKnockbackForce(InForce);
+    }
+}
+
 void UTDRPGAbilitySystemLibrary::GetLivePlayersWithinRadius(const UObject* WorldContextObject, TArray<AActor*>& OutOverlappingActors,
     const TArray<AActor*>& ActorsToIgnore, float Radius, const FVector& SphereOrigin)
 {
@@ -322,6 +339,7 @@ FGameplayEffectContextHandle UTDRPGAbilitySystemLibrary::ApplyDamageEffect(const
     FGameplayEffectContextHandle EffectContextHandle = DamageEffectParams.SourceAbilitySystemComponent->MakeEffectContext();
     EffectContextHandle.AddSourceObject(SourceAvatarActor);
     SetDeathImpulse(EffectContextHandle, DamageEffectParams.DeathImpulse);
+    SetKnockbackForce(EffectContextHandle, DamageEffectParams.KnockbackForce);
     const FGameplayEffectSpecHandle SpecHandle = DamageEffectParams.SourceAbilitySystemComponent->MakeOutgoingSpec(
         DamageEffectParams.DamageGameplayEffectClass, DamageEffectParams.AbilityLevel, EffectContextHandle);
 

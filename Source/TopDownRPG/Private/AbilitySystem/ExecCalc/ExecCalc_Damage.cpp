@@ -2,6 +2,7 @@
 
 #include "AbilitySystem/ExecCalc/ExecCalc_Damage.h"
 #include "AbilitySystemComponent.h"
+#include "TDRPGAbilityTypes.h"
 #include "AbilitySystem/TDRPGAbilitySystemLibrary.h"
 #include "AbilitySystem/Data/CharacterClassInfo.h"
 #include "Interaction/TDRPGCombatInterface.h"
@@ -76,8 +77,7 @@ void UExecCalc_Damage::DetermineDebuff(const FGameplayEffectCustomExecutionParam
 
             float TargetDebuffResistance = 0.0f;
             const FGameplayTag& ResistanceTag = GameplayTags.DamageTypesToResistances[DamageTypeTag];
-            ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(
-                InTagsToDefs[ResistanceTag], EvaluationParams, TargetDebuffResistance);
+            ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(InTagsToDefs[ResistanceTag], EvaluationParams, TargetDebuffResistance);
             TargetDebuffResistance = FMath::Max<float>(TargetDebuffResistance, 0.0f);
             const float EffectiveDebuffChance = SourceDebuffChance * (100 - TargetDebuffResistance) / 100.0f;
             const bool bDebuff = FMath::RandRange(1, 100) < EffectiveDebuffChance;
@@ -192,23 +192,20 @@ void UExecCalc_Damage::Execute_Implementation(
 
     const UCharacterClassInfo* CharacterClassInfo = UTDRPGAbilitySystemLibrary::GetCharacterClassInfo(TargetAvatar);
 
-    const FRealCurve* ArmorPenetrationCurve =
-        CharacterClassInfo->DamageCalculationCoefficients->FindCurve(FName("ArmorPenetrationCurve"), FString());
+    const FRealCurve* ArmorPenetrationCurve = CharacterClassInfo->DamageCalculationCoefficients->FindCurve(FName("ArmorPenetrationCurve"), FString());
     const float ArmorPenetrationCoefficient = ArmorPenetrationCurve->Eval(SourcePlayerLevel);
 
     // ArmorPenetration ignores a percentage of the Target's Armor.
     const float EffectiveArmor = TargetArmor * (100.0f - SourceArmorPenetration * ArmorPenetrationCoefficient) / 100.0f;
 
-    const FRealCurve* EffectiveArmorCurve =
-        CharacterClassInfo->DamageCalculationCoefficients->FindCurve(FName("EffectiveArmorCurve"), FString());
+    const FRealCurve* EffectiveArmorCurve = CharacterClassInfo->DamageCalculationCoefficients->FindCurve(FName("EffectiveArmorCurve"), FString());
     const float EffectiveArmorCoefficient = EffectiveArmorCurve->Eval(TargetPlayerLevel);
 
     // Armor ignores a percentage of incoming Damage.
     Damage *= (100.0 - EffectiveArmor * EffectiveArmorCoefficient) / 100.0f;
 
     float SourceCriticalHitChance = 0.0f;
-    ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(
-        DamageStatics().CriticalHitChanceDef, EvaluationParams, SourceCriticalHitChance);
+    ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(DamageStatics().CriticalHitChanceDef, EvaluationParams, SourceCriticalHitChance);
     SourceCriticalHitChance = FMath::Max<float>(0.0f, SourceCriticalHitChance);
 
     float TargetCriticalHitResistance = 0.0f;
@@ -230,8 +227,7 @@ void UExecCalc_Damage::Execute_Implementation(
     if (bCriticalHit)
     {
         float SourceCriticalHitDamage = 0.0f;
-        ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(
-            DamageStatics().CriticalHitDamageDef, EvaluationParams, SourceCriticalHitDamage);
+        ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(DamageStatics().CriticalHitDamageDef, EvaluationParams, SourceCriticalHitDamage);
         SourceCriticalHitDamage = FMath::Max<float>(0.0f, SourceCriticalHitDamage);
 
         // Double damage plus a bonus if critical hit

@@ -17,6 +17,7 @@ public:
     UFUNCTION(BlueprintCallable)
     void CauseDamage(AActor* TargetActor);
 
+    UFUNCTION(BlueprintPure)
     FDamageEffectParams MakeDamageEffectParamsFromClassDefaults(AActor* TargetActor = nullptr) const;
 
 protected:
@@ -38,7 +39,12 @@ protected:
     float DebuffDuration = 5.0f;
 
     UPROPERTY(EditDefaultsOnly, Category = "Impulse")
-    float DeathImpulseMagnitude = 50.0f;
+    float DeathImpulseMagnitude = 5000.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Knockback")
+    float KnockbackChance = 0.0f;
+    UPROPERTY(EditDefaultsOnly, Category = "Knockback")
+    float KnockbackForceMagnitude = 1000.0f;
 
     UFUNCTION(BlueprintPure)
     FTaggedMontage GetRandomTaggedMontageFromAttay(const TArray<FTaggedMontage>& TaggedMontages) const;

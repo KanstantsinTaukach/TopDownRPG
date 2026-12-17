@@ -61,6 +61,18 @@ void ATDRPGProjectile::OnSphereOverlap(UPrimitiveComponent* OverlappedComponent,
         {
             const FVector DeathImpulse = GetActorForwardVector() * DamageEffectParams.DeathImpulseMagnitude;
             DamageEffectParams.DeathImpulse = DeathImpulse;
+
+            const bool bKnockback = FMath::RandRange(1, 100) < DamageEffectParams.KnockbackChance;
+            if (bKnockback)
+            {
+                const FVector KnockDirection = (OtherActor->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
+                FRotator Rotation = KnockDirection.Rotation();
+                Rotation.Pitch = 45.0f;
+                const FVector KnockbackDirection = Rotation.Vector();
+                const FVector KnockbackForce = KnockbackDirection * DamageEffectParams.KnockbackForceMagnitude;
+                DamageEffectParams.KnockbackForce = KnockbackForce;
+            }
+
             DamageEffectParams.TargetAbilitySystemComponent = TargetASC;
             UTDRPGAbilitySystemLibrary::ApplyDamageEffect(DamageEffectParams);
         }

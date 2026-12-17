@@ -21,7 +21,7 @@ public:
     FGameplayTag Attributes_Primary_Intelligence;
     FGameplayTag Attributes_Primary_Resilience;
     FGameplayTag Attributes_Primary_Vigor;
-    
+
     FGameplayTag Attributes_Secondary_MaxHealth;
     FGameplayTag Attributes_Secondary_MaxMana;
     FGameplayTag Attributes_Secondary_HealthRegeneration;
@@ -32,9 +32,9 @@ public:
     FGameplayTag Attributes_Secondary_CriticalHitChance;
     FGameplayTag Attributes_Secondary_CriticalHitDamage;
     FGameplayTag Attributes_Secondary_CriticalHitResistance;
-    
+
     FGameplayTag Attributes_Meta_IncomingXP;
-    
+
     FGameplayTag InputTag_LMB;
     FGameplayTag InputTag_RMB;
     FGameplayTag InputTag_1;
@@ -64,14 +64,14 @@ public:
     FGameplayTag Debuff_Info_Damage;
     FGameplayTag Debuff_Info_Duration;
     FGameplayTag Debuff_Info_Frequency;
-    
+
     TMap<FGameplayTag, FGameplayTag> DamageTypesToResistances;
     TMap<FGameplayTag, FGameplayTag> DamageTypesToDebuffs;
 
     FGameplayTag Effects_HitReact;
 
     FGameplayTag Abilities_None;
-    
+
     FGameplayTag Abilities_Attack;
     FGameplayTag Abilities_Summon;
 
@@ -85,12 +85,12 @@ public:
     FGameplayTag Abilities_Type_Offensive;
     FGameplayTag Abilities_Type_Passive;
     FGameplayTag Abilities_Type_None;
-    
+
     FGameplayTag Abilities_Fire_FireBolt;
     FGameplayTag Abilities_Lightning_Electrocute;
 
     FGameplayTag Cooldown_Fire_FireBolt;
-    
+
     FGameplayTag CombatSocket_Weapon;
     FGameplayTag CombatSocket_RightHand;
     FGameplayTag CombatSocket_LeftHand;
@@ -100,7 +100,7 @@ public:
     FGameplayTag Montage_Attack_2;
     FGameplayTag Montage_Attack_3;
     FGameplayTag Montage_Attack_4;
-    
+
 private:
     static FTDRPGGameplayTags GameplayTags;
 };

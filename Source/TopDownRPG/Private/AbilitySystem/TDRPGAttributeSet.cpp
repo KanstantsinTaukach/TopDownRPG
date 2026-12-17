@@ -119,6 +119,7 @@ void UTDRPGAttributeSet::HandleIncomingDamage(const FEffectProperties& Props)
         SetHealth(FMath::Clamp(NewHealth, 0.0f, GetMaxHealth()));
 
         const bool bFatal = NewHealth <= 0.0f;
+        const FVector& KnockbackForce = UTDRPGAbilitySystemLibrary::GetKnockbackForce(Props.EffectContextHandle);
 
         if (bFatal)
         {
@@ -128,6 +129,10 @@ void UTDRPGAttributeSet::HandleIncomingDamage(const FEffectProperties& Props)
                 CombatInterface->Die(UTDRPGAbilitySystemLibrary::GetDeathImpulse(Props.EffectContextHandle));
             }
             SendXPEvent(Props);
+        }
+        else if (!KnockbackForce.IsNearlyZero(0.01f))
+        {
+            Props.TargetCharacter->LaunchCharacter(KnockbackForce, true, true);
         }
         else
         {
