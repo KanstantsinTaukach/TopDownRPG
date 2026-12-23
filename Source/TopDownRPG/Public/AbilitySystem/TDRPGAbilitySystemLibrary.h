@@ -114,4 +114,10 @@ public:
 
     UFUNCTION(BlueprintCallable, Category = "TDRPGAbilitySystemLibrary|DamageEffect")
     static FGameplayEffectContextHandle ApplyDamageEffect(const FDamageEffectParams& DamageEffectParams);
+
+    UFUNCTION(BlueprintPure, Category = "TDRPGAbilitySystemLibrary|GameplayMechanics")
+    static TArray<FRotator> EvenlySpacedRotators(const FVector& Forward, const FVector& Axis, float Spread, int32 NumRotators);
+
+    UFUNCTION(BlueprintPure, Category = "TDRPGAbilitySystemLibrary|GameplayMechanics")
+    static TArray<FVector> EvenlyRotatedVectors(const FVector& Forward, const FVector& Axis, float Spread, int32 NumVectors);
 };

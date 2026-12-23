@@ -1,7 +1,8 @@
 // Copyright K.Taukach
 
 #include "AbilitySystem/Abilities/TDRPGFireBolt.h"
-#include "Kismet/KismetSystemLibrary.h"
+#include "AbilitySystem/TDRPGAbilitySystemLibrary.h"
+#include "Actor/TDRPGProjectile.h"
 
 FString UTDRPGFireBolt::GetDescription(int32 Level)
 {
@@ -66,35 +67,21 @@ void UTDRPGFireBolt::SpawnProjectiles(
     }
 
     const FVector Forward = Rotation.Vector();
-    const FVector LeftOfSpread = Forward.RotateAngleAxis(-ProjectileSpread / 2.0f, FVector::UpVector);
-    const FVector RightOfSpread = Forward.RotateAngleAxis(ProjectileSpread / 2.0f, FVector::UpVector);
 
-    // NumProjectiles = FMath::Min(MaxNumberOfProjectiles, GetAbilityLevel());
-
-    if (NumProjectiles > 1)
+    TArray<FRotator> Rotations = UTDRPGAbilitySystemLibrary::EvenlySpacedRotators(Forward, FVector::UpVector, ProjectileSpread, NumProjectiles);
+    for (const FRotator& Rot : Rotations)
     {
-        const float DeltaSpread = ProjectileSpread / (NumProjectiles - 1);
-        for (int32 i = 0; i < NumProjectiles; ++i)
-        {
-            const FVector Direction = LeftOfSpread.RotateAngleAxis(DeltaSpread * i, FVector::UpVector);
-            const FVector Start = SocketLocation + FVector(0.0, 0.0, 5.0);
+        FTransform SpawnTransform;
+        SpawnTransform.SetLocation(SocketLocation);
+        SpawnTransform.SetRotation(Rot.Quaternion());
 
-            UKismetSystemLibrary::DrawDebugArrow(
-                GetAvatarActorFromActorInfo(), Start, Start + Direction * 100.0f, 3.0f, FLinearColor::White, 100.0f, 5.0f);
-        }
+        AActor* OwningActor = GetOwningActorFromActorInfo();
+
+        ATDRPGProjectile* Projectile = GetWorld()->SpawnActorDeferred<ATDRPGProjectile>(
+            ProjectileClass, SpawnTransform, OwningActor, Cast<APawn>(OwningActor), ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+
+        Projectile->DamageEffectParams = MakeDamageEffectParamsFromClassDefaults();
+
+        Projectile->FinishSpawning(SpawnTransform);
     }
-    else
-    {
-        const FVector Start = SocketLocation + FVector(0.0, 0.0, 5.0);
-
-        UKismetSystemLibrary::DrawDebugArrow(GetAvatarActorFromActorInfo(), Start, Start + Forward * 100.0f, 3.0f, FLinearColor::White, 100.0f, 5.0f);
-    }
-
-    UKismetSystemLibrary::DrawDebugArrow(
-        GetAvatarActorFromActorInfo(), SocketLocation, SocketLocation + Forward * 100.0f, 3.0f, FLinearColor::Red, 100.0f, 5.0f);
-
-    UKismetSystemLibrary::DrawDebugArrow(
-        GetAvatarActorFromActorInfo(), SocketLocation, SocketLocation + LeftOfSpread * 100.0f, 3.0f, FLinearColor::Green, 100.0f, 5.0f);
-    UKismetSystemLibrary::DrawDebugArrow(
-        GetAvatarActorFromActorInfo(), SocketLocation, SocketLocation + RightOfSpread * 100.0f, 3.0f, FLinearColor::Gray, 100.0f, 5.0f);
 }
