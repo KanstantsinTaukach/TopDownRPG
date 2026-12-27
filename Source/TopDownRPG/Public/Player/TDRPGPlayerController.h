@@ -7,6 +7,7 @@
 #include "GameplayTagContainer.h"
 #include "TDRPGPlayerController.generated.h"
 
+class UNiagaraSystem;
 class UTDRPGDamageTextComponent;
 class UTDRPGInputConfig;
 class UInputMappingContext;
@@ -20,7 +21,7 @@ struct FInputActionValue;
 UCLASS()
 class TOPDOWNRPG_API ATDRPGPlayerController : public APlayerController
 {
-	GENERATED_BODY()
+    GENERATED_BODY()
 
 public:
     ATDRPGPlayerController();
@@ -28,7 +29,7 @@ public:
 
     UFUNCTION(Client, Reliable)
     void ShowDamageNumber(ACharacter* TargetCharacter, float DamageAmount, bool bBlockedHit, bool bCriticalHit);
-    
+
 protected:
     virtual void BeginPlay() override;
     virtual void SetupInputComponent() override;
@@ -82,4 +83,7 @@ private:
 
     UPROPERTY(EditDefaultsOnly)
     TSubclassOf<UTDRPGDamageTextComponent> DamageTextComponentClass;
+
+    UPROPERTY(EditDefaultsOnly)
+    TObjectPtr<UNiagaraSystem> ClickNiagaraSystem;
 };
