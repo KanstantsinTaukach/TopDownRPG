@@ -25,4 +25,13 @@ protected:
 
     UPROPERTY(EditDefaultsOnly, Category = "FireBolt")
     int32 MaxNumberOfProjectiles = 5;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FireBolt")
+    float HomingAccelerationMin = 1500.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FireBolt")
+    float HomingAccelerationMax = 3000.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FireBolt")
+    bool bLaunchHomingProjectiles = true;
 };

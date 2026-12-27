@@ -3,6 +3,7 @@
 #include "AbilitySystem/Abilities/TDRPGFireBolt.h"
 #include "AbilitySystem/TDRPGAbilitySystemLibrary.h"
 #include "Actor/TDRPGProjectile.h"
+#include "GameFramework/ProjectileMovementComponent.h"
 
 FString UTDRPGFireBolt::GetDescription(int32 Level)
 {
@@ -67,8 +68,10 @@ void UTDRPGFireBolt::SpawnProjectiles(
     }
 
     const FVector Forward = Rotation.Vector();
+    const int32 EffectiveNumProjectiles = FMath::Min(NumProjectiles, GetAbilityLevel(), MaxNumberOfProjectiles);
+    TArray<FRotator> Rotations =
+        UTDRPGAbilitySystemLibrary::EvenlySpacedRotators(Forward, FVector::UpVector, ProjectileSpread, EffectiveNumProjectiles);
 
-    TArray<FRotator> Rotations = UTDRPGAbilitySystemLibrary::EvenlySpacedRotators(Forward, FVector::UpVector, ProjectileSpread, NumProjectiles);
     for (const FRotator& Rot : Rotations)
     {
         FTransform SpawnTransform;
@@ -81,6 +84,19 @@ void UTDRPGFireBolt::SpawnProjectiles(
             ProjectileClass, SpawnTransform, OwningActor, Cast<APawn>(OwningActor), ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 
         Projectile->DamageEffectParams = MakeDamageEffectParamsFromClassDefaults();
+
+        if (HomingTarget->Implements<UTDRPGCombatInterface>())
+        {
+            Projectile->ProjectileMovementComponent->HomingTargetComponent = HomingTarget->GetRootComponent();
+        }
+        else
+        {
+            Projectile->HomingTargetSceneComponent = NewObject<USceneComponent>(USceneComponent::StaticClass());
+            Projectile->HomingTargetSceneComponent->SetWorldLocation(ProjectileTargetLocation);
+            Projectile->ProjectileMovementComponent->HomingTargetComponent = Projectile->HomingTargetSceneComponent;
+        }
+        Projectile->ProjectileMovementComponent->HomingAccelerationMagnitude = FMath::FRandRange(HomingAccelerationMin, HomingAccelerationMax);
+        Projectile->ProjectileMovementComponent->bIsHomingProjectile = bLaunchHomingProjectiles;
 
         Projectile->FinishSpawning(SpawnTransform);
     }
